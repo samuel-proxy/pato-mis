@@ -10,16 +10,12 @@ import {
 } from "react";
 import type { DB } from "@/lib/store";
 import {
-  audit,
-  clearSession,
   loadDB,
-  loadSession,
   resetDB,
   saveDB,
-  saveSession,
 } from "@/lib/store";
-import { authenticate } from "@/lib/auth";
-import { ROLE_LABEL } from "@/lib/constants";
+import { createClient } from "@/lib/supabase/client";
+import { resolveAppUser } from "@/services/authService";
 import type { User } from "@/types/user";
 
 export interface PatoValue {
@@ -45,38 +41,64 @@ export interface PatoValue {
   refresh: () => void;
   /** Reset the database to the seeded demo data. */
   reset: () => void;
-  login: (username: string, password: string) => { user: User } | { error: string };
-  logout: () => void;
+  logout: () => Promise<boolean>;
 }
 
 const PatoContext = createContext<PatoValue | null>(null);
 
 /**
- * One provider per role area (mounted in each role layout). All pages in the
- * area share the same database state, so a change on one page is visible on
- * the next without a reload. Data lives in the browser (localStorage), as in
- * the reference implementation — there is no backend.
+ * One provider per role area (mounted in each role layout). Auth state comes
+ * from Supabase; the existing demo business data remains in localStorage.
  */
 export function PatoProvider({ children }: { children: React.ReactNode }) {
-  const [db, setDb] = useState<DB | null>(null);
+  const [db, setDb] = useState<DB | null>(() =>
+    typeof window === "undefined" ? null : loadDB()
+  );
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [msg, setMsg] = useState("");
-  const dbRef = useRef<DB | null>(null);
-  dbRef.current = db;
+  const dbRef = useRef<DB | null>(db);
 
   useEffect(() => {
-    const d = loadDB();
-    setDb(d);
-    const s = loadSession();
-    if (s) {
-      const u = d.users.find((x) => x.username === s.username && x.active);
-      if (u) setUser(u);
-    }
-    setReady(true);
+    let active = true;
+    let authRequest = 0;
+
+    const supabase = createClient();
+    const syncUser = async (authUser: Parameters<typeof resolveAppUser>[1] | null) => {
+      const request = ++authRequest;
+      if (!authUser) {
+        if (active && request === authRequest) {
+          setUser(null);
+          setReady(true);
+        }
+        return;
+      }
+
+      const result = await resolveAppUser(supabase, authUser);
+      if (!active || request !== authRequest) return;
+      if ("error" in result) {
+        setUser(null);
+        setMsg(result.error);
+      } else {
+        setUser(result.user);
+      }
+      setReady(true);
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const commit = useCallback((copy: DB, message?: string) => {
+    dbRef.current = copy;
     saveDB(copy);
     setDb(copy);
     if (message) setMsg(message);
@@ -111,40 +133,31 @@ export function PatoProvider({ children }: { children: React.ReactNode }) {
   );
 
   const refresh = useCallback(() => {
-    setDb(loadDB());
+    const freshDB = loadDB();
+    dbRef.current = freshDB;
+    setDb(freshDB);
   }, []);
 
   const reset = useCallback(() => {
     const d = resetDB();
+    dbRef.current = d;
     setDb(d);
     setMsg("Demo data reset to seed data.");
   }, []);
 
-  const login = useCallback((username: string, password: string) => {
-    const dbNow = loadDB();
-    const result = authenticate(dbNow, username, password);
-    if ("error" in result) return result;
-    saveSession(result.user.username);
-    audit(
-      dbNow,
-      result.user.username,
-      "Login",
-      `${result.user.name} (${ROLE_LABEL[result.user.role]}) logged in. Session valid 8 hours.`
-    );
-    saveDB(dbNow);
-    setDb(dbNow);
-    setUser(result.user);
-    return result;
-  }, []);
-
-  const logout = useCallback(() => {
-    clearSession();
+  const logout = useCallback(async () => {
+    const { error } = await createClient().auth.signOut();
+    if (error) {
+      setMsg(`Unable to sign out: ${error.message}`);
+      return false;
+    }
     setUser(null);
+    return true;
   }, []);
 
   return (
     <PatoContext.Provider
-      value={{ db, ready, user, msg, setMsg, update, commit, run, refresh, reset, login, logout }}
+      value={{ db, ready, user, msg, setMsg, update, commit, run, refresh, reset, logout }}
     >
       {children}
     </PatoContext.Provider>

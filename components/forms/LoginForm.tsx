@@ -6,13 +6,14 @@ const inp =
   "mt-1 w-full px-3 py-2 border border-slate-400 rounded bg-white text-black outline-none focus:border-blue-900";
 
 interface LoginFormProps {
-  onSubmit: (username: string, password: string) => void;
+  onSubmit: (email: string, password: string) => void | Promise<void>;
   error?: string;
+  isSubmitting?: boolean;
 }
 
-/** Sign-in form (FR01). Usernames, not email addresses — members sign in with their membership number. */
-export default function LoginForm({ onSubmit, error }: LoginFormProps) {
-  const [username, setUsername] = useState("");
+/** Sign-in form (FR01). Authentication uses the account email and password. */
+export default function LoginForm({ onSubmit, error, isSubmitting = false }: LoginFormProps) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -21,19 +22,20 @@ export default function LoginForm({ onSubmit, error }: LoginFormProps) {
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(username, password);
+        void onSubmit(email, password);
       }}
     >
       <div>
-        <label htmlFor="username" className="block text-sm font-medium text-slate-700">
-          Username
+        <label htmlFor="email" className="block text-sm font-medium text-slate-700">
+          Email
         </label>
         <input
-          type="text"
-          id="username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="e.g. ER-0001"
+          type="email"
+          id="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@example.com"
           required
           className={inp}
         />
@@ -49,6 +51,7 @@ export default function LoginForm({ onSubmit, error }: LoginFormProps) {
           <input
             type={showPassword ? "text" : "password"}
             id="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
@@ -69,9 +72,10 @@ export default function LoginForm({ onSubmit, error }: LoginFormProps) {
 
       <button
         type="submit"
+        disabled={isSubmitting}
         className="w-full rounded bg-blue-900 py-2 text-sm font-medium text-white hover:bg-blue-800"
       >
-        Sign In
+        {isSubmitting ? "Signing In..." : "Sign In"}
       </button>
     </form>
   );

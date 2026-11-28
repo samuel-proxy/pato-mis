@@ -29,7 +29,7 @@ function withDb<T>(fn: (db: DB) => T): T {
 
 export const api = {
   auth: {
-    login: (username: string, password: string) => authService.login(username, password),
+    login: (email: string, password: string) => authService.login(email, password),
     logout: () => authService.logout(),
   },
   members: {

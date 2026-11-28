@@ -6,10 +6,11 @@ withdrawals, reports, audit log, backups, and USSD/SMS reminders.
 
 ## Stack
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4. No backend: the prototype stores
-its data in the browser (localStorage), seeded with demo data on first load. USSD
-(`*384*123#`) and SMS run through a simulator — there is no live Africa's Talking
-connection and no live Supabase database in this prototype.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, and Supabase Auth/Postgres.
+Login and the SACCO Admin member, loan-product, policy, and feedback screens use
+Supabase. Other operational screens still use browser-local demo data seeded on
+first load. USSD (`*384*123#`) and SMS run through a simulator — there is no live
+Africa's Talking connection.
 
 ## Getting started
 
@@ -18,7 +19,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Sign in with one of the demo logins below.
+Open http://localhost:3000. Sign in with a confirmed Supabase Auth account that
+has an active row in `public.profiles`. See [Supabase setup](./SUPABASE_SETUP.md).
 
 If `npm install` fails with a JavaScript heap out-of-memory error, raise the heap
 first:
@@ -27,27 +29,19 @@ first:
 NODE_OPTIONS=--max-old-space-size=4096 npm install
 ```
 
-## Demo logins
-
-| Role | Username | Password |
-| --- | --- | --- |
-| Sacco Member (Mary Wanjiru) | ER-0001 | member123 |
-| Credit Officer (David Otieno) | officer | officer123 |
-| Sacco Administrator (Sarah Njeri) | admin | admin123 |
-| System Administrator (Peter Kamau) | sysadmin | sysadmin123 |
-
-Sessions last 8 hours. Demo passwords are stored in plain text in the prototype
-store — they are not hashed, and this build must not be used with real member data.
+The demo data still present in localStorage is not used for authentication and
+must not be treated as production member data.
 
 ## How it is organised
 
-- `lib/store.ts` — the data layer: seed data, business rules (loan eligibility,
-  amortisation, repayment schedule, withdrawal limit), sessions and audit log.
+- `lib/store.ts` — local demo data and business rules (loan eligibility,
+  amortisation, repayment schedule, withdrawal limit) for screens not yet
+  connected to Supabase.
 - `types/` — TypeScript interfaces for users, members, loans, savings,
   transactions, withdrawals and policy.
-- `services/` — thin wrappers over the store: auth, loans, members, savings,
-  withdrawals, transactions, users, policy, notifications.
-- `hooks/` — `usePato` (shared database state), `useAuth` (session + role guard),
+- `services/` — Supabase auth and SACCO Admin data access, plus local-store
+  services for loans, savings, withdrawals, transactions, users, and notifications.
+- `hooks/` — `usePato` (Supabase auth + local demo data), `useAuth` (role guard),
   `useLoans`, `useMembers`.
 - `components/` — forms, tables, charts (plain SVG, no chart library), layout and
   the USSD simulator / SMS panel.

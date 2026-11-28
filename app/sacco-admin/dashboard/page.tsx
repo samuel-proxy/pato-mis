@@ -8,7 +8,7 @@ import SavingsChart from "@/components/charts/SavingsChart";
 import { fmtKES } from "@/lib/store";
 import type { Role } from "@/types/user";
 
-const ROLES: Role[] = ["sacco_admin"];
+const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 
 /** SACCO administrator dashboard: totals, pending work and charts. */
 export default function SaccoAdminDashboard() {

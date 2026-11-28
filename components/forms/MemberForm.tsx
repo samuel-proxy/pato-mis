@@ -7,11 +7,11 @@ const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
 interface MemberFormProps {
-  /** Returns the new membership number on success, null when refused. */
-  onSubmit: (input: MemberRegistrationInput) => string | null;
+  /** Returns the database-generated membership number. */
+  onSubmit: (input: MemberRegistrationInput) => Promise<string>;
 }
 
-/** Register a member (FR15, FR16). The membership number is generated on save (FR17) and a login is created (FR18). */
+/** Register a member record. Auth account creation is a separate administrator action. */
 export default function MemberForm({ onSubmit }: MemberFormProps) {
   const [name, setName] = useState("");
   const [nationalId, setNationalId] = useState("");
@@ -19,17 +19,45 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
   const [email, setEmail] = useState("");
   const [idVerified, setIdVerified] = useState(true);
   const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    setSaving(true);
+    setError("");
+    setResult("");
+    try {
+      const membershipNo = await onSubmit({ name, nationalId, phone, email, idVerified });
+      setResult(`Member ${membershipNo} — ${name.trim()} — ID ${idVerified ? "verified" : "not verified"}.`);
+      setName("");
+      setNationalId("");
+      setPhone("");
+      setEmail("");
+      setIdVerified(true);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Unable to register member.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2">
         <label className="block text-sm">
           <span className="text-slate-600">Full name</span>
-          <input className={`${inp} mt-1`} value={name} onChange={(e) => setName(e.target.value)} />
+          <input className={`${inp} mt-1`} value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <label className="block text-sm">
-          <span className="text-slate-600">National ID (8 digits)</span>
-          <input className={`${inp} mt-1`} value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
+          <span className="text-slate-600">National ID (7–8 digits)</span>
+          <input
+            className={`${inp} mt-1`}
+            value={nationalId}
+            onChange={(e) => setNationalId(e.target.value)}
+            inputMode="numeric"
+            pattern="[0-9]{7,8}"
+            required
+          />
         </label>
         <label className="block text-sm">
           <span className="text-slate-600">Phone</span>
@@ -37,12 +65,14 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
             className={`${inp} mt-1`}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="07..."
+            placeholder="0712345678 or +254712345678"
+            type="tel"
+            required
           />
         </label>
         <label className="block text-sm">
           <span className="text-slate-600">Email</span>
-          <input className={`${inp} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={`${inp} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
         </label>
       </div>
 
@@ -56,29 +86,20 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
       </label>
 
       <p className="text-xs text-slate-500">
-        On save: membership number is generated automatically (ER-####, FR17), duplicate National
-        IDs are rejected, and a member login is created (FR18) with password member123.
+        The database generates the membership number. This saves the member record only; create and
+        link a Supabase Auth account separately when the member needs online access.
       </p>
 
       <button
         type="button"
+        disabled={saving}
         className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-        onClick={() => {
-          const id = onSubmit({ name, nationalId, phone, email, idVerified });
-          if (id) {
-            setResult(`New member ${id} — ${name}. Login created: username ${id}, password member123. ID ${idVerified ? "verified" : "not verified"}.`);
-            setName("");
-            setNationalId("");
-            setPhone("");
-            setEmail("");
-          } else {
-            setResult("");
-          }
-        }}
+        onClick={() => void submit()}
       >
-        Register member
+        {saving ? "Saving..." : "Register member"}
       </button>
 
+      {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</p>}
       {result && (
         <p className="rounded border border-green-200 bg-green-50 p-2 text-sm text-green-900">{result}</p>
       )}

@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { logoutUser } from "@/lib/auth";
+import { usePato } from "@/hooks/usePato";
 
 export interface NavItem {
   name: string;
@@ -16,10 +17,17 @@ interface SidebarProps {
 
 export default function Sidebar({ title, subtitle, items }: SidebarProps) {
   const router = useRouter();
+  const { logout } = usePato();
+  const [logoutError, setLogoutError] = useState("");
 
-  function signOut() {
-    logoutUser();
-    router.push("/login");
+  async function signOut() {
+    setLogoutError("");
+    if (await logout()) {
+      router.replace("/login");
+      router.refresh();
+    } else {
+      setLogoutError("Unable to sign out. Please try again.");
+    }
   }
 
   return (
@@ -42,6 +50,11 @@ export default function Sidebar({ title, subtitle, items }: SidebarProps) {
       </nav>
 
       <div className="border-t border-slate-300 p-4">
+        {logoutError && (
+          <p role="alert" className="mb-2 text-xs text-red-700">
+            {logoutError}
+          </p>
+        )}
         <button
           type="button"
           onClick={signOut}

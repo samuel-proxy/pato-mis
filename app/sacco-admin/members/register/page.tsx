@@ -1,19 +1,21 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
-import { useMembers } from "@/hooks/useMembers";
 import Card from "@/components/ui/Card";
 import MemberForm from "@/components/forms/MemberForm";
+import { registerMember } from "@/services/saccoAdminService";
 import type { Role } from "@/types/user";
 
-const ROLES: Role[] = ["sacco_admin"];
+const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 
 /** Register a member (FR15, FR16, FR17, FR18). */
 export default function RegisterMemberPage() {
-  const { ready, msg } = useAuth(ROLES);
-  const { register } = useMembers();
+  const { user, ready } = useAuth(ROLES);
 
-  if (!ready) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (!ready || !user) return <p className="text-sm text-slate-500">Loading...</p>;
+
+  const register = (input: Parameters<typeof registerMember>[0]) =>
+    registerMember(input, user.id);
 
   return (
     <div className="space-y-6">
@@ -23,10 +25,6 @@ export default function RegisterMemberPage() {
           The membership number is generated automatically and a member login is created.
         </p>
       </div>
-
-      {msg && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm">{msg}</p>
-      )}
 
       <Card>
         <MemberForm onSubmit={register} />

@@ -19,8 +19,6 @@ export interface DB {
 }
 
 const KEY = "pato-mis-db-v1";
-const SESSION_KEY = "pato-mis-session-v1";
-export const SESSION_HOURS = 8;
 
 export const toCents = (kes: number) => Math.round(kes * 100);
 export const fromCents = (c: number) => c / 100;
@@ -126,22 +124,6 @@ export function loadDB(): DB {
 export function saveDB(db: DB) { if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(db)); }
 export function resetDB(): DB { const d = seed(); saveDB(d); return d; }
 
-export interface Session { username: string; expiresAt: number; }
-export function loadSession(): Session | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw) as Session;
-    if (Date.now() > s.expiresAt) { localStorage.removeItem(SESSION_KEY); return null; }
-    return s;
-  } catch { return null; }
-}
-export function saveSession(username: string) {
-  const s: Session = { username, expiresAt: Date.now() + SESSION_HOURS * 60 * 60 * 1000 };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-}
-export function clearSession() { localStorage.removeItem(SESSION_KEY); }
 export function audit(db: DB, actor: string, action: string, detail: string) {
   db.audit.unshift({ id: uid("A"), actor, action, detail, date: today() });
 }

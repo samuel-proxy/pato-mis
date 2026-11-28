@@ -6,21 +6,29 @@ import { useRouter } from "next/navigation";
 import LoginForm from "@/components/forms/LoginForm";
 import { login } from "@/services/authService";
 import { roleHome } from "@/lib/auth";
-import { DEMO_LOGINS, ROLE_LABEL } from "@/lib/constants";
 
-/** Sign in (FR01). Credentials are checked against the store; wrong passwords and deactivated accounts are refused. */
+/** Sign in (FR01) using Supabase Auth and the active application profile. */
 export default function LoginPage() {
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
-  function handleLogin(username: string, password: string) {
-    const result = login(username, password);
-    if ("error" in result) {
-      setError(result.error);
-      return;
-    }
+  async function handleLogin(email: string, password: string) {
     setError("");
-    router.push(roleHome(result.user.role));
+    setIsSubmitting(true);
+    try {
+      const result = await login(email, password);
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      router.replace(roleHome(result.user.role));
+      router.refresh();
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : "An unexpected sign-in error occurred.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -29,26 +37,15 @@ export default function LoginPage() {
         <h1 className="mb-6 text-xl font-bold text-slate-900">PATO SACCO</h1>
 
         <h2 className="mb-2 text-lg font-bold text-slate-900">Sign In</h2>
-        <p className="mb-6 text-sm text-slate-500">Enter your account details to continue.</p>
-
-        <LoginForm onSubmit={handleLogin} error={error} />
-
-        <p className="mt-4 text-xs text-slate-500">
-          Login is required on every page. Sessions last 8 hours. Demo data is stored in your
-          browser only.
+        <p className="mb-6 text-sm text-slate-500">
+          Sign in with the email and password provided by your administrator.
         </p>
 
-        <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-          <p className="mb-2 font-semibold text-slate-900">Demo logins</p>
-          <ul className="space-y-1 text-slate-700">
-            {DEMO_LOGINS.map((d) => (
-              <li key={d.username}>
-                <b>{ROLE_LABEL[d.role]}:</b> {d.username} / {d.password}
-                {d.name ? ` — ${d.name}` : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <LoginForm onSubmit={handleLogin} error={error} isSubmitting={isSubmitting} />
+
+        <p className="mt-4 text-xs text-slate-500">
+          Login requires an active account profile. Contact your administrator if you cannot sign in.
+        </p>
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Need assistance? Contact your SACCO administrator.
