@@ -73,12 +73,12 @@ function seed(): DB {
   ];
   return {
     users: [
-      { id: "U-1", username: "ER-0001", password: "member123", name: "Mary Wanjiru", role: "member", memberId: "ER-0001", active: true, createdAt: now },
-      { id: "U-2", username: "ER-0002", password: "member123", name: "James Mwangi", role: "member", memberId: "ER-0002", active: true, createdAt: now },
-      { id: "U-3", username: "ER-0003", password: "member123", name: "Grace Achieng", role: "member", memberId: "ER-0003", active: true, createdAt: now },
-      { id: "U-4", username: "officer", password: "officer123", name: "David Otieno", role: "officer", active: true, createdAt: now },
-      { id: "U-5", username: "admin", password: "admin123", name: "Sarah Njeri", role: "sacco_admin", active: true, createdAt: now },
-      { id: "U-6", username: "sysadmin", password: "sysadmin123", name: "Peter Kamau", role: "sysadmin", active: true, createdAt: now },
+      { id: "U-1", username: "ER-0001", name: "Mary Wanjiru", role: "member", memberId: "ER-0001", active: true, createdAt: now },
+      { id: "U-2", username: "ER-0002", name: "James Mwangi", role: "member", memberId: "ER-0002", active: true, createdAt: now },
+      { id: "U-3", username: "ER-0003", name: "Grace Achieng", role: "member", memberId: "ER-0003", active: true, createdAt: now },
+      { id: "U-4", username: "officer", name: "David Otieno", role: "officer", active: true, createdAt: now },
+      { id: "U-5", username: "admin", name: "Sarah Njeri", role: "sacco_admin", active: true, createdAt: now },
+      { id: "U-6", username: "sysadmin", name: "Peter Kamau", role: "sysadmin", active: true, createdAt: now },
     ],
     members: [
       { id: "ER-0001", name: "Mary Wanjiru", nationalId: "12345678", phone: "0712345678", email: "mary@example.co.ke", depositsCents: toCents(120000), savingsCents: toCents(45000), inArrears: false, idVerified: true, joined: "2024-03-12" },
@@ -115,7 +115,12 @@ export function loadDB(): DB {
   if (typeof window === "undefined") return seed();
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as DB;
+    if (raw) {
+      const db = JSON.parse(raw) as DB;
+      db.users.forEach((user) => Reflect.deleteProperty(user, "password"));
+      localStorage.setItem(KEY, JSON.stringify(db));
+      return db;
+    }
   } catch { /* fall through to seed */ }
   const d = seed();
   localStorage.setItem(KEY, JSON.stringify(d));

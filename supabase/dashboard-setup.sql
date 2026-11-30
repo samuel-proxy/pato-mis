@@ -3,6 +3,15 @@
 
 begin;
 
+alter table public.profiles
+  add column if not exists email text;
+
+update public.profiles as p
+   set email = u.email
+  from auth.users as u
+ where u.id = p.id
+   and p.email is null;
+
 create table if not exists public.sacco_settings (
   setting_key text primary key default 'global' check (setting_key = 'global'),
   deposit_multiplier numeric(4, 2) not null default 3 check (deposit_multiplier > 0),
@@ -64,6 +73,37 @@ create policy contribution_policy_write on public.contribution_policy for all to
   using (public.auth_role() in ('sacco_admin', 'system_admin'))
   with check (public.auth_role() in ('sacco_admin', 'system_admin'));
 
+drop policy if exists savings_select on public.savings_transactions;
+create policy savings_select on public.savings_transactions for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'system_admin')
+  );
+drop policy if exists withdrawals_select on public.withdrawal_requests;
+create policy withdrawals_select on public.withdrawal_requests for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'system_admin')
+  );
+drop policy if exists loans_select on public.loans;
+create policy loans_select on public.loans for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
+  );
+drop policy if exists schedules_select on public.repayment_schedules;
+create policy schedules_select on public.repayment_schedules for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'system_admin')
+  );
+drop policy if exists repayments_select on public.loan_repayments;
+create policy repayments_select on public.loan_repayments for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'system_admin')
+  );
+
 drop policy if exists sacco_settings_select on public.sacco_settings;
 create policy sacco_settings_select on public.sacco_settings for select to authenticated
   using (true);
@@ -94,6 +134,22 @@ grant select, insert, update on public.member_feedback to authenticated;
 grant select, insert, update
   on public.members, public.loan_products, public.contribution_policy
   to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert on public.system_reports to authenticated;
+grant select, insert, update on public.backup_schedule to authenticated;
+grant select on public.backup_records, public.audit_logs to authenticated;
+grant select on public.savings_transactions, public.withdrawal_requests, public.loans,
+  public.repayment_schedules, public.loan_repayments to authenticated;
+
+drop trigger if exists trg_audit_system_reports on public.system_reports;
+create trigger trg_audit_system_reports
+  after insert or update or delete on public.system_reports
+  for each row execute function public.log_audit();
+
+drop trigger if exists trg_audit_backup_schedule on public.backup_schedule;
+create trigger trg_audit_backup_schedule
+  after insert or update or delete on public.backup_schedule
+  for each row execute function public.log_audit();
 
 create or replace function public.save_sacco_policy(
   p_monthly_amount_cents bigint,
@@ -147,6 +203,134 @@ $$;
 
 revoke all on function public.save_sacco_policy(bigint, numeric, numeric, bigint) from public;
 grant execute on function public.save_sacco_policy(bigint, numeric, numeric, bigint) to authenticated;
+
+create or replace function public.manage_profile_access(
+  p_user_id uuid,
+  p_role public.user_role,
+  p_is_active boolean
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  current_target_role public.user_role;
+begin
+  if public.auth_role() is distinct from 'system_admin'::public.user_role then
+    raise exception 'Only a system administrator can manage user access'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('manage_active_system_admin'));
+
+  select role into current_target_role
+    from public.profiles
+   where id = p_user_id
+   for update;
+  if not found then
+    raise exception 'User profile not found';
+  end if;
+
+  if p_user_id = auth.uid()
+     and (p_is_active is false or p_role <> 'system_admin'::public.user_role) then
+    raise exception 'You cannot deactivate yourself or remove your system administrator role';
+  end if;
+
+  if current_target_role = 'system_admin'::public.user_role
+     and (p_role <> 'system_admin'::public.user_role or p_is_active is false)
+     and (select count(*) from public.profiles
+           where role = 'system_admin' and is_active) <= 1 then
+    raise exception 'At least one active system administrator must remain';
+  end if;
+
+  update public.profiles
+     set role = p_role,
+         is_active = p_is_active
+   where id = p_user_id;
+end;
+$$;
+
+revoke all on function public.manage_profile_access(uuid, public.user_role, boolean) from public;
+grant execute on function public.manage_profile_access(uuid, public.user_role, boolean) to authenticated;
+
+create or replace function public.set_backup_schedule(
+  p_frequency public.backup_frequency,
+  p_run_time time
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  if public.auth_role() is distinct from 'system_admin'::public.user_role then
+    raise exception 'Only a system administrator can update the backup schedule'
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_frequency is null or p_run_time is null then
+    raise exception 'Backup frequency and run time are required'
+      using errcode = 'check_violation';
+  end if;
+
+  update public.backup_schedule set is_active = false where is_active;
+  insert into public.backup_schedule (frequency, run_time, is_active, set_by)
+  values (p_frequency, p_run_time, true, auth.uid());
+end;
+$$;
+
+revoke all on function public.set_backup_schedule(public.backup_frequency, time) from public;
+grant execute on function public.set_backup_schedule(public.backup_frequency, time) to authenticated;
+
+create or replace function public.generate_system_report()
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  report_result jsonb;
+  report_id uuid;
+  report_time timestamptz;
+begin
+  if public.auth_role() is distinct from 'system_admin'::public.user_role then
+    raise exception 'Only a system administrator can generate system reports'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  select jsonb_build_object(
+    'members', (select count(*) from public.members),
+    'deposits_cents', (select coalesce(sum(deposits_cents), 0) from public.member_balances),
+    'outstanding_cents', (
+      select coalesce(sum(outstanding_cents), 0)
+        from public.loan_balances
+       where status in ('approved', 'disbursed')
+    ),
+    'repayments_cents', (
+      select coalesce(sum(case when is_reversal then -amount_cents else amount_cents end), 0)
+        from public.loan_repayments
+    ),
+    'pending_loans', (select count(*) from public.loans where status = 'pending'),
+    'pending_withdrawals', (
+      select count(*) from public.withdrawal_requests where status = 'pending'
+    ),
+    'members_in_arrears', (select count(*) from public.member_arrears)
+  ) into report_result;
+
+  insert into public.system_reports (report_type, result, generated_by)
+  values ('other', report_result, auth.uid())
+  returning id, generated_at into report_id, report_time;
+
+  return jsonb_build_object(
+    'id', report_id,
+    'generated_at', report_time,
+    'result', report_result
+  );
+end;
+$$;
+
+revoke all on function public.generate_system_report() from public;
+grant execute on function public.generate_system_report() to authenticated;
 
 create or replace function public.available_withdrawal_cents(p_member uuid)
 returns bigint

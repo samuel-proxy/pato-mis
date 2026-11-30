@@ -80,7 +80,7 @@ export async function resolveAppUser(
 export async function login(email: string, password: string): Promise<{ user: User } | { error: string }> {
   const supabase = createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
+    email: email.trim().toLowerCase(),
     password,
   });
 

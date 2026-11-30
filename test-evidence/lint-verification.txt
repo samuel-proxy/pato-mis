@@ -1,0 +1,13 @@
+
+> pata-sacco@0.1.0 lint
+> eslint app components hooks lib services types
+
+
+C:\Users\Lenovo\Desktop\pata-sacco\components\UssdSimulator.tsx
+  20:34  warning  'setMsg' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\Lenovo\Desktop\pata-sacco\lib\store.ts
+  33:9  warning  'p' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
+

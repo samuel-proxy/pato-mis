@@ -27,13 +27,10 @@ export function sendSms(db: DB, kind: ReminderKind, actor: string): { sent: numb
   return { sent: targets.length, message: `${kind} reminders sent to ${targets.length} member(s). See SMS log.` };
 }
 
-/**
- * Export the full database as JSON for backup (FR26). The caller downloads
- * the returned string; this function also records the backup in the audit log.
- */
+/** Export the local demo store as JSON; this is not a Supabase database backup. */
 export function exportBackup(db: DB, actor: string): string {
   const json = JSON.stringify(db, null, 2);
   db.settings.lastBackup = new Date().toISOString();
-  audit(db, actor, "Backup run", `Scheduled backup (${db.settings.backupSchedule}) exported as JSON.`);
+  audit(db, actor, "Demo data export", "The local demo store was exported as JSON.");
   return json;
 }

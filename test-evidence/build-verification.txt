@@ -1,0 +1,80 @@
+
+> pata-sacco@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 121ms
+- Cache Components enabled
+- Partial Prefetching enabled
+- Experiments (use with caution):
+  ✓ agentFeedback
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 25.3s
+  Running TypeScript ...
+  Finished TypeScript in 13.5s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/44) ...
+  Generating static pages using 3 workers (11/44) 
+  Generating static pages using 3 workers (22/44) 
+  Generating static pages using 3 workers (33/44) 
+✓ Generating static pages using 3 workers (44/44) in 15.6s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/admin/users/invite
+├ ƒ /auth/confirm
+├ ○ /credit-officer/dashboard
+├ ○ /credit-officer/disbursements
+├ ○ /credit-officer/loan-applications
+├   /credit-officer/loan-applications/[id]
+│ └ ◐ /credit-officer/loan-applications/[id]
+├ ○ /credit-officer/members
+├   /credit-officer/members/[id]
+│ └ ◐ /credit-officer/members/[id]
+├ ○ /credit-officer/repayments
+├ ○ /credit-officer/ussd-sms
+├ ○ /forgot-password
+├ ○ /login
+├ ○ /sacco-admin/dashboard
+├ ○ /sacco-admin/feedback
+├ ○ /sacco-admin/loan-products
+├ ○ /sacco-admin/loan-products/create
+├ ○ /sacco-admin/members
+├   /sacco-admin/members/[id]
+│ └ ◐ /sacco-admin/members/[id]
+├ ○ /sacco-admin/members/register
+├ ○ /sacco-admin/policies
+├ ○ /sacco-member/dashboard
+├ ○ /sacco-member/loans
+├   /sacco-member/loans/[id]
+│ └ ◐ /sacco-member/loans/[id]
+├ ○ /sacco-member/loans/apply
+├ ○ /sacco-member/profile
+├ ○ /sacco-member/savings
+├ ○ /sacco-member/statements
+├ ○ /sacco-member/withdrawals
+├ ○ /set-password
+├ ○ /system-admin/audit-logs
+├ ○ /system-admin/backups
+├ ○ /system-admin/dashboard
+├ ○ /system-admin/loan-products
+├ ○ /system-admin/loan-products/create
+├ ○ /system-admin/reports
+├ ○ /system-admin/roles
+├ ○ /system-admin/users
+├   /system-admin/users/[id]
+│ └ ◐ /system-admin/users/[id]
+├ ○ /system-admin/users/create
+└ ○ /system-admin/ussd-sms
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+

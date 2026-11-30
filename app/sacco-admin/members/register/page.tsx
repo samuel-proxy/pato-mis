@@ -14,15 +14,15 @@ export default function RegisterMemberPage() {
 
   if (!ready || !user) return <p className="text-sm text-slate-500">Loading...</p>;
 
-  const register = (input: Parameters<typeof registerMember>[0]) =>
-    registerMember(input, user.id);
+  const register = (input: Parameters<typeof registerMember>[0]) => registerMember(input);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Register a New Member</h1>
         <p className="mt-1 text-sm text-slate-500">
-          The membership number is generated automatically and a member login is created.
+          The membership number is generated automatically. The member receives an email invitation
+          and chooses their own password.
         </p>
       </div>
 

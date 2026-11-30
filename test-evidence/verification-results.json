@@ -1,0 +1,44 @@
+[
+  {
+    "id": "TC-01",
+    "name": "Invalid login credentials",
+    "status": "PASS",
+    "actual": "Invalid login credentials was displayed; user remained on the login page."
+  },
+  {
+    "id": "TC-02",
+    "name": "Protected route without authentication",
+    "status": "PASS",
+    "actual": "Member dashboard redirected to /login."
+  },
+  {
+    "id": "TC-03",
+    "name": "Desktop homepage rendering",
+    "status": "PASS",
+    "actual": "Viewport 1365px; document width 1365px."
+  },
+  {
+    "id": "TC-04",
+    "name": "Mobile homepage layout",
+    "status": "PASS",
+    "actual": "Viewport 390px; document width 390px; no horizontal overflow."
+  },
+  {
+    "id": "TC-05",
+    "name": "Password reset email validation",
+    "status": "PASS",
+    "actual": "Invalid email format produced a clear validation message."
+  },
+  {
+    "id": "TC-06",
+    "name": "Password visibility toggle",
+    "status": "PASS",
+    "actual": "Password changed from masked to visible and back to masked."
+  },
+  {
+    "id": "TC-07",
+    "name": "Invitation API authorization",
+    "status": "PASS",
+    "actual": "Unauthenticated POST returned HTTP 401: {\"error\":\"Sign in before inviting a user.\"}"
+  }
+]

@@ -7,10 +7,11 @@ withdrawals, reports, audit log, backups, and USSD/SMS reminders.
 ## Stack
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4, and Supabase Auth/Postgres.
-Login and the SACCO Admin member, loan-product, policy, and feedback screens use
-Supabase. Other operational screens still use browser-local demo data seeded on
-first load. USSD (`*384*123#`) and SMS run through a simulator — there is no live
-Africa's Talking connection.
+Login, member invitations, SACCO Admin data, and System Admin dashboard, user,
+role, loan-product, backup-schedule, audit-log, and report screens use Supabase. Some
+operational screens still use browser-local demo data seeded on first load.
+USSD (`*384*123#`) and SMS run through a simulator — there is no live Africa's
+Talking connection.
 
 ## Getting started
 
@@ -41,6 +42,8 @@ must not be treated as production member data.
   transactions, withdrawals and policy.
 - `services/` — Supabase auth and SACCO Admin data access, plus local-store
   services for loans, savings, withdrawals, transactions, users, and notifications.
+- `app/api/admin/users/invite/route.ts` — server-only Supabase Auth invitation
+  endpoint; it authorizes the caller before using the service-role key.
 - `hooks/` — `usePato` (Supabase auth + local demo data), `useAuth` (role guard),
   `useLoans`, `useMembers`.
 - `components/` — forms, tables, charts (plain SVG, no chart library), layout and
@@ -56,8 +59,9 @@ must not be treated as production member data.
 - Monthly repayment uses the standard amortisation formula; the repayment schedule
   is reducing-balance, with the final balance exactly KES 0.
 - Withdrawal limit = 50% of savings, capped at KES 50,000.
-- Amounts are stored as integer cents. The audit log is append-only. Backups export
-  the full database as JSON.
+- Amounts are stored as integer cents. The audit log is append-only. The backup
+  schedule screen stores a preference only; actual Supabase database backups
+  must be configured and verified in the Supabase Dashboard.
 
 ## Build
 

@@ -1,5 +1,5 @@
 import type { DB } from "@/lib/store";
-import { audit, outstandingLoans, uid } from "@/lib/store";
+import { audit, outstandingLoans } from "@/lib/store";
 import type { Member, MemberRegistrationInput } from "@/types/member";
 
 /** Search members by name or membership number (FR08). */
@@ -22,7 +22,8 @@ export function outstandingForMember(db: DB, memberId: string): number {
 /**
  * Register a member (FR15, FR16, FR17, FR18). Throws with a plain message
  * when the details are incomplete, the national ID is duplicated or invalid.
- * Issues the next ER-#### number and creates a member login (password member123).
+ * Issues the next local-demo member number. Production member invitations are
+ * handled by the Supabase-backed SACCO Admin flow.
  */
 export function registerMember(
   db: DB,
@@ -49,24 +50,14 @@ export function registerMember(
     idVerified: input.idVerified,
     joined: new Date().toISOString().slice(0, 10),
   });
-  db.users.push({
-    id: uid("U"),
-    username: newId,
-    password: "member123",
-    name: input.name.trim(),
-    role: "member",
-    memberId: newId,
-    active: true,
-    createdAt: new Date().toISOString(),
-  });
   audit(
     db,
     actor,
     "Member registered",
-    `${newId} ${input.name.trim()} registered. ID ${input.idVerified ? "verified" : "NOT verified"}. Login created: ${newId} / member123.`
+    `${newId} ${input.name.trim()} registered in the local demo store. ID ${input.idVerified ? "verified" : "NOT verified"}.`
   );
   return {
     memberId: newId,
-    message: `Member registered. Membership number: ${newId}.`,
+    message: `Demo member record created. Membership number: ${newId}.`,
   };
 }

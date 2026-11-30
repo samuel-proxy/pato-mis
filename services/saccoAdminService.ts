@@ -43,14 +43,6 @@ function throwOnError(error: { message: string } | null): void {
   if (error) throw new Error(error.message);
 }
 
-function normalizePhone(phone: string): string {
-  const digits = phone.replace(/[\s()-]/g, "");
-  if (/^0[17]\d{8}$/.test(digits)) return `+254${digits.slice(1)}`;
-  if (/^254[17]\d{8}$/.test(digits)) return `+${digits}`;
-  if (/^\+254[17]\d{8}$/.test(digits)) return digits;
-  throw new Error("Enter a valid Kenyan mobile number, such as 0712345678 or +254712345678.");
-}
-
 export async function listLoanProducts(): Promise<AdminLoanProduct[]> {
   const { data, error } = await createClient()
     .from("loan_products")
@@ -204,38 +196,36 @@ export async function saveAdminPolicy(policy: AdminPolicy): Promise<void> {
   throwOnError(error);
 }
 
-export async function registerMember(
-  input: MemberRegistrationInput,
-  actorId: string
-): Promise<string> {
+export async function registerMember(input: MemberRegistrationInput): Promise<string> {
   const name = input.name.trim();
   const nationalId = input.nationalId.trim();
-  if (!name || !nationalId) throw new Error("Full name and National ID are required.");
+  const email = input.email.trim().toLowerCase();
+  if (!name || !nationalId || !email) {
+    throw new Error("Full name, National ID, and email are required.");
+  }
   if (!/^\d{7,8}$/.test(nationalId)) {
     throw new Error("National ID must contain 7 or 8 digits.");
   }
 
-  const phone = normalizePhone(input.phone);
-  const { data, error } = await createClient()
-    .from("members")
-    .insert({
-      full_name: name,
-      national_id: nationalId,
-      phone,
-      email: input.email.trim() || null,
-      id_verified: input.idVerified,
-      id_verified_by: input.idVerified ? actorId : null,
-      id_verified_at: input.idVerified ? new Date().toISOString() : null,
-      registered_by: actorId,
-    })
-    .select("membership_no")
-    .single();
-  if (error?.code === "23505") {
-    throw new Error("A member with that National ID or phone number already exists.");
+  const response = await fetch("/api/admin/users/invite", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      fullName: name,
+      phone: input.phone.trim(),
+      role: "member",
+      member: { nationalId, idVerified: input.idVerified },
+    }),
+  });
+  const result = await response.json() as { error?: string; membershipNo?: string };
+  if (!response.ok) {
+    throw new Error(result.error ?? "Unable to register member and send invitation.");
   }
-  throwOnError(error);
-  if (!data?.membership_no) throw new Error("Member was saved but no membership number was returned.");
-  return data.membership_no;
+  if (!result.membershipNo) {
+    throw new Error("Member invitation completed, but no membership number was returned.");
+  }
+  return result.membershipNo;
 }
 
 export async function listRegisteredMembers(): Promise<RegisteredMember[]> {

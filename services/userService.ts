@@ -5,21 +5,18 @@ import type { Role, User } from "@/types/user";
 
 export interface UserInput {
   username: string;
-  password: string;
   name: string;
   role: Role;
 }
 
-/** Create a user account (FR21). Throws when details are missing or the username exists. */
+/** Create a local demo user record. Production users are invited through Supabase Auth. */
 export function createUser(db: DB, input: UserInput, actor: string): string {
-  if (!input.username.trim() || !input.password)
-    throw new Error("Username and password are required.");
+  if (!input.username.trim()) throw new Error("Username is required.");
   if (db.users.some((u) => u.username === input.username.trim()))
     throw new Error("Username already exists.");
   db.users.push({
     id: uid("U"),
     username: input.username.trim(),
-    password: input.password,
     name: input.name.trim() || input.username.trim(),
     role: input.role,
     active: true,

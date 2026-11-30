@@ -11,7 +11,7 @@ interface MemberFormProps {
   onSubmit: (input: MemberRegistrationInput) => Promise<string>;
 }
 
-/** Register a member record. Auth account creation is a separate administrator action. */
+/** Register a member and send a passwordless account invitation. */
 export default function MemberForm({ onSubmit }: MemberFormProps) {
   const [name, setName] = useState("");
   const [nationalId, setNationalId] = useState("");
@@ -28,7 +28,9 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
     setResult("");
     try {
       const membershipNo = await onSubmit({ name, nationalId, phone, email, idVerified });
-      setResult(`Member ${membershipNo} — ${name.trim()} — ID ${idVerified ? "verified" : "not verified"}.`);
+      setResult(
+        `Member ${membershipNo} — ${name.trim()} — ID ${idVerified ? "verified" : "not verified"}. An invitation was sent to ${email.trim()}.`
+      );
       setName("");
       setNationalId("");
       setPhone("");
@@ -71,8 +73,8 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
           />
         </label>
         <label className="block text-sm">
-          <span className="text-slate-600">Email</span>
-          <input className={`${inp} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
+          <span className="text-slate-600">Email (required for the invitation)</span>
+          <input className={`${inp} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
         </label>
       </div>
 
@@ -86,8 +88,8 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
       </label>
 
       <p className="text-xs text-slate-500">
-        The database generates the membership number. This saves the member record only; create and
-        link a Supabase Auth account separately when the member needs online access.
+        The database generates the membership number. An invitation is emailed to the member, who
+        creates their own password. Staff never set or share a member password.
       </p>
 
       <button

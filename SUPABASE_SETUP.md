@@ -4,9 +4,11 @@ The Supabase tables were created manually before this project was connected.
 No migration or Supabase CLI step is required. Use the Supabase Dashboard for
 configuration; **do not run the migration or use the Supabase CLI**.
 
-The login uses Supabase Auth and checks the user's `public.profiles` row. The
-SACCO Admin member, loan-product, policy, and feedback screens also use
-Supabase. Other application areas still use browser-local demo data.
+The login uses Supabase Auth and checks the user's `public.profiles` row.
+SACCO Admin member, loan-product, policy, and feedback screens, along with
+System Admin dashboard, user management, reports, audit logs, products, and
+backup schedule preferences use Supabase. Some operational screens and the USSD/SMS simulator
+still use browser-local demo data.
 
 ## 1. Check the project settings
 
@@ -20,13 +22,50 @@ Supabase. Other application areas still use browser-local demo data.
    `service_role` or secret key in a `NEXT_PUBLIC_*` variable or browser code.
    The database's row-level security (RLS) policies are essential when using
    the publishable key.
+4. Add these server-only settings to the repository-root `.env.local`:
+   - `SUPABASE_SERVICE_ROLE_KEY` — the Supabase secret/service-role key from
+     **Project Settings > API Keys**. Do not expose it in browser code or a
+     `NEXT_PUBLIC_*` variable.
+   - `APP_URL` — the app origin, such as `http://localhost:3000` for local
+     development or your deployed HTTPS origin.
 
-## 2. Restrict account creation
+## 2. Configure email invitations and restrict account creation
 
 In the Dashboard, open **Authentication > Sign In / Providers > Email** (the
 section name can vary slightly) and turn off public sign-ups / **Allow new
-users to sign up**. Create accounts for staff yourself from **Authentication >
-Users** instead of allowing visitors to register.
+users to sign up**. The app creates accounts using Supabase email invitations;
+the recipient chooses their own password.
+
+1. Open **Authentication > URL Configuration** and add the callback URL to the
+   redirect allow list:
+   - `http://localhost:3000/auth/confirm*` for local development.
+   - `https://your-app-domain/auth/confirm*` for the deployed app.
+2. Open **Authentication > Email Templates > Invite user**. Use an invitation
+   link that passes the token hash to this app's confirmation route:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=invite">
+     Accept invitation
+   </a>
+   ```
+
+   The app supplies `RedirectTo` as `/auth/confirm`. The callback opens a
+   confirmation page; the recipient must click **Continue** to verify the
+   token and set a private password. This avoids email security scanners
+   consuming the one-time token before the recipient opens the invitation.
+   Keep the template's invitation type as `invite`.
+3. Open **Authentication > Email Templates > Reset password** and use the same
+   callback with the recovery type:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery">
+     Reset password
+   </a>
+   ```
+
+   This supports the **Forgot password?** link on the sign-in page.
+4. Configure an SMTP provider in the Dashboard for reliable delivery. Supabase's
+   default email sender is intended for limited testing.
 
 ## 3. Confirm the administrator profile
 
@@ -40,9 +79,11 @@ Users** instead of allowing visitors to register.
    - `is_active` = `true`
 4. Save the row. Do not create a duplicate profile if the row already exists.
 
-For each later staff account, repeat the account-creation process and set the
-intended role and `is_active` value on its profile. Database role values are
-`member`, `credit_officer`, `sacco_admin`, and `system_admin`.
+The active system administrator can invite staff from **System Admin > Users**.
+SACCO Admin member registration sends an invitation to the member's email and
+links the resulting profile. The recipient chooses their password; staff never
+set or distribute passwords. Database role values are `member`,
+`credit_officer`, `sacco_admin`, and `system_admin`.
 
 ## 4. Review the initial configuration
 
@@ -51,11 +92,11 @@ rows, review them in **Table Editor** and change them to values approved by
 your SACCO before using the system with real data. Do not disable RLS or add
 permissive policies as a troubleshooting shortcut.
 
-## 5. Add the SACCO Admin storage and policies
+## 5. Add the admin storage, email field, and policies
 
-The existing schema does not include global withdrawal settings or a feedback
-inbox table. To store those fields and allow your `system_admin` account to
-manage SACCO Admin data:
+The existing schema does not include global withdrawal settings, a feedback
+inbox, or the email and admin operations required by these screens. To add them
+and apply the required policies:
 
 1. In Supabase Dashboard, open **SQL Editor** and create a new query.
 2. Open [`supabase/dashboard-setup.sql`](./supabase/dashboard-setup.sql) in
@@ -65,26 +106,27 @@ manage SACCO Admin data:
 3. If the script reports missing tables or columns, stop and compare your
    manually created schema with the expected tables before changing anything.
 
-The script adds `sacco_settings` and `member_feedback`, updates the relevant
-RLS policies to permit both `sacco_admin` and `system_admin`, and adds the
-policy-saving RPC. It also makes the configured withdrawal percentage and cap
-apply to the database withdrawal-availability function. If there is no active
+The script adds `sacco_settings` and `member_feedback`, adds/backfills
+`profiles.email`, updates the relevant RLS policies, and adds RPCs for policy
+updates, role/activation changes, backup schedule preferences, and system
+reports. It also makes the configured withdrawal percentage and cap apply to
+the database withdrawal-availability function. If there is no active
 contribution-policy row, it creates the original starter values (KES 1,000
 monthly, due on the 5th, KES 50 late penalty); review these in Table Editor.
 
 ## 6. Restart and run the app
 
-After confirming `.env.local`, stop and restart the Next.js development server
-so it reloads the environment variables:
+After confirming `.env.local`, the SQL extension, and the invite template, stop
+and restart the Next.js development server so it reloads the environment
+variables:
 
 ```sh
 npm run dev
 ```
 
-Open the local app in your browser. The Supabase helpers read the two
-environment variables above, and `proxy.ts` refreshes Supabase cookies when
-they are set. If either variable is missing, the helpers report that
-Supabase is not configured.
+Open the local app in your browser. The Supabase helpers read the public
+environment variables above, the invite endpoint uses the server-only secret,
+and `proxy.ts` refreshes Supabase cookies when they are set.
 
 ## Sign in to the app
 
@@ -99,8 +141,16 @@ row matches the Auth user's UUID and that RLS permits an authenticated user to
 read their own profile. Your `system_admin` account is now allowed into the
 SACCO Admin area after applying the SQL extension.
 
-Member registration saves the member row and generates its membership number;
-creating a separate Supabase Auth login for that member is not part of this
-form. Feedback appears once it exists in `member_feedback`; the old browser
-demo feedback is not copied into Supabase. Other application areas still use
-browser-local demo data. Do not copy demo passwords into Supabase.
+Member registration creates the Supabase Auth invitation and member row, then
+shows the database-generated membership number. If Supabase reports a partial
+failure after sending the invitation, read the error carefully; it tells you
+whether the inactive account needs review in **Authentication > Users** or
+**Table Editor > profiles** before retrying.
+The system administrator can resend an unaccepted invitation from
+**System Admin > Users**; accepted invitations do not have a resend action.
+
+The backup schedule page stores only the preferred frequency and time. It does
+not schedule or export a real database backup; manage actual backups in
+**Database > Backups** in the Supabase Dashboard. USSD and SMS remain simulated.
+Existing local demo passwords are removed from local storage when the app loads;
+do not copy demo data or credentials into Supabase.

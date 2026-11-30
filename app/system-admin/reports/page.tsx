@@ -1,98 +1,112 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
-import LoanChart from "@/components/charts/LoanChart";
 import { fmtKES } from "@/lib/store";
-import { audit } from "@/lib/store";
+import {
+  generateSystemReport,
+  loadLatestSystemReport,
+  type SystemReport,
+} from "@/services/systemAdminService";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sysadmin"];
 
-/** System report (FR24): SACCO-wide figures and loans by status. */
+/** System report (FR24), generated and stored from live Supabase data. */
 export default function ReportsPage() {
-  const { db, user, ready, msg, update } = useAuth(ROLES);
-  if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
-  const actor = user.username;
+  const { user, ready } = useAuth(ROLES);
+  const [report, setReport] = useState<SystemReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const totals = {
-    members: db.members.length,
-    deposits: db.members.reduce((s, m) => s + m.depositsCents, 0),
-    savings: db.members.reduce((s, m) => s + m.savingsCents, 0),
-    outstanding: db.loans
-      .filter((l) => l.status === "Disbursed" || l.status === "Approved")
-      .reduce((s, l) => s + (l.amountCents - l.repaidCents), 0),
-    repayments: db.txns.filter((t) => t.type === "Loan Repayment").reduce((s, t) => s + t.amountCents, 0),
-    pendingLoans: db.loans.filter((l) => l.status === "Pending").length,
-    pendingWithdrawals: db.withdrawals.filter((w) => w.status === "Pending").length,
-    inArrears: db.members.filter((m) => m.inArrears).length,
-  };
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void loadLatestSystemReport()
+      .then((latest) => {
+        if (active) setReport(latest);
+      })
+      .catch((error: unknown) => {
+        if (active) setMessage(error instanceof Error ? error.message : "Unable to load the latest report.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  function generateReport() {
-    update(
-      (d) => audit(d, actor, "System report generated", "System report viewed."),
-      "Report generated and logged in the audit trail."
-    );
+  if (!ready || !user) return <p className="text-sm text-slate-500">Loading...</p>;
+
+  async function generate() {
+    setGenerating(true);
+    setMessage("");
+    try {
+      setReport(await generateSystemReport());
+      setMessage("Report generated and saved to Supabase.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to generate the report.");
+    } finally {
+      setGenerating(false);
+    }
   }
+
+  const metrics = report?.result;
+  const values = [
+    { label: "Members", value: metrics?.members ?? "—" },
+    { label: "Total deposits", value: metrics ? fmtKES(metrics.depositsCents) : "—" },
+    { label: "Loans outstanding", value: metrics ? fmtKES(metrics.outstandingCents) : "—" },
+    { label: "Repayments", value: metrics ? fmtKES(metrics.repaymentsCents) : "—" },
+    { label: "Pending loans", value: metrics?.pendingLoans ?? "—" },
+    { label: "Pending withdrawals", value: metrics?.pendingWithdrawals ?? "—" },
+    { label: "Members in arrears", value: metrics?.membersInArrears ?? "—" },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-        <p className="mt-1 text-sm text-slate-500">Generate and view SACCO reports.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Generate and view SACCO-wide figures calculated from Supabase data.
+        </p>
       </div>
 
-      {msg && (
-        <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm">{msg}</p>
+      {message && (
+        <p role="status" className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm">{message}</p>
+      )}
+
+      {report && (
+        <p className="text-xs text-slate-500">
+          Latest report generated {new Date(report.generatedAt).toLocaleString("en-KE")}.
+        </p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Members</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{totals.members}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Total Deposits</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(totals.deposits)}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Total Savings</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(totals.savings)}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Loans Outstanding</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(totals.outstanding)}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Repayments</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(totals.repayments)}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Pending Loans</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{totals.pendingLoans}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Pending Withdrawals</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{totals.pendingWithdrawals}</h3>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Members in Arrears</p>
-          <h3 className="mt-2 text-2xl font-bold text-slate-900">{totals.inArrears}</h3>
-        </div>
+        {values.map((item) => (
+          <div key={item.label} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-medium text-slate-500">{item.label}</p>
+            <h3 className="mt-2 text-2xl font-bold text-slate-900">{item.value}</h3>
+          </div>
+        ))}
       </div>
 
-      <Card>
-        <h3 className="mb-3 font-bold text-slate-900">Loans by Status</h3>
-        <LoanChart loans={db.loans} />
-      </Card>
+      {!loading && !report && (
+        <p className="text-sm text-slate-500">No report has been generated yet.</p>
+      )}
 
-      <button
-        type="button"
-        onClick={generateReport}
-        className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-      >
-        Generate system report
-      </button>
+      <Card>
+        <button
+          type="button"
+          onClick={() => void generate()}
+          disabled={loading || generating}
+          className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+        >
+          {generating ? "Generating..." : "Generate system report"}
+        </button>
+      </Card>
     </div>
   );
 }

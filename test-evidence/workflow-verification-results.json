@@ -1,0 +1,123 @@
+[
+  {
+    "id": "TC-25",
+    "functionality": "Credit officer dashboard",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Confirm the officer role reaches its own dashboard and operational totals.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Officer dashboard displayed three members, pending work, loans and activity.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-26",
+    "functionality": "USSD navigation",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Reject an incorrect short code and display the menu for the correct code.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Incorrect code was refused; the correct code opened the menu and displayed the selected member balance.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-27",
+    "functionality": "USSD contribution",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Post a valid contribution through the simulated USSD menu.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "KES 1,000.00 was accepted and stored as a USSD contribution transaction.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-28",
+    "functionality": "SMS arrears reminder",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Send an arrears reminder only to the member flagged in arrears.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "The interface confirmed one arrears reminder and displayed the simulated SMS log.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-29",
+    "functionality": "Cross-role route restriction",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Prevent an officer from opening the system administrator area.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "The system-admin URL redirected the officer to the credit-officer dashboard.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-30",
+    "functionality": "Member dashboard",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Confirm a linked member reaches the member dashboard and sees personal totals.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Member dashboard displayed savings, eligibility, loan and transaction information for ER-0001.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-31",
+    "functionality": "Loan application through the web interface",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Submit an eligible loan and confirm pending status.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "A KES 10,000.00 application was submitted and appeared with Pending status.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-32",
+    "functionality": "Savings contribution validation",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Display a clear refusal for an amount below the minimum.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "KES 9.99 was refused with the minimum-contribution message.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-33",
+    "functionality": "Withdrawal limit validation",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Display a clear refusal when a request exceeds the member limit.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "KES 22,501.00 was refused and the KES 22,500.00 limit was shown.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-34",
+    "functionality": "Member statement",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Display only the signed-in member’s statement.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Statement displayed 4 transaction rows for the linked test member.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-35",
+    "functionality": "Member cross-role restriction",
+    "type": "Manual browser verification with isolated test identity",
+    "reason": "Prevent a member from opening the system administrator area.",
+    "environment": "Chrome on Windows 11; production build on localhost:3100; seeded local prototype data; Supabase identity responses mocked only for test access",
+    "tool": "Playwright Core and Chrome",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "The system-admin URL redirected the member to the member dashboard.",
+    "result": "PASS"
+  }
+]

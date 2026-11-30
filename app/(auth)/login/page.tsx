@@ -38,10 +38,14 @@ export default function LoginPage() {
 
         <h2 className="mb-2 text-lg font-bold text-slate-900">Sign In</h2>
         <p className="mb-6 text-sm text-slate-500">
-          Sign in with the email and password provided by your administrator.
+          Sign in with your email and the password you created from your invitation.
         </p>
 
         <LoginForm onSubmit={handleLogin} error={error} isSubmitting={isSubmitting} />
+
+        <Link href="/forgot-password" className="mt-3 block text-right text-sm text-blue-900 hover:underline">
+          Forgot password?
+        </Link>
 
         <p className="mt-4 text-xs text-slate-500">
           Login requires an active account profile. Contact your administrator if you cannot sign in.

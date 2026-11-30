@@ -1,18 +1,38 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
 import Table, { TableHead, TableRow, TableCell } from "@/components/ui/Table";
 import { ROLE_PERMISSIONS } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/constants";
+import { loadRoleCounts } from "@/services/systemAdminService";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sysadmin"];
 
-/** Roles and their permissions (FR22). User counts come from the live store. */
+/** Roles and permissions; account totals come from Supabase profiles. */
 export default function RolesPage() {
-  const { db, ready } = useAuth(ROLES);
-  if (!ready || !db) return <p className="text-sm text-slate-500">Loading...</p>;
+  const { user, ready } = useAuth(ROLES);
+  const [counts, setCounts] = useState<Record<Role, number> | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void loadRoleCounts()
+      .then((result) => {
+        if (active) setCounts(result);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load role counts.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  if (!ready || !user) return <p className="text-sm text-slate-500">Loading...</p>;
 
   return (
     <div className="space-y-6">
@@ -22,6 +42,10 @@ export default function RolesPage() {
           Manage user roles and permissions. Roles are assigned on the Users page.
         </p>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+      )}
 
       <Card>
         <Table>
@@ -34,14 +58,12 @@ export default function RolesPage() {
             </TableRow>
           </TableHead>
           <tbody>
-            {ROLE_PERMISSIONS.map((r) => (
-              <TableRow key={r.role}>
-                <TableCell className="font-medium text-slate-800">{ROLE_LABEL[r.role]}</TableCell>
-                <TableCell className="text-slate-600">{r.description}</TableCell>
-                <TableCell className="text-slate-600">{r.actions.join("; ")}</TableCell>
-                <TableCell className="text-slate-600">
-                  {db.users.filter((u) => u.role === r.role).length}
-                </TableCell>
+            {ROLE_PERMISSIONS.map((item) => (
+              <TableRow key={item.role}>
+                <TableCell className="font-medium text-slate-800">{ROLE_LABEL[item.role]}</TableCell>
+                <TableCell className="text-slate-600">{item.description}</TableCell>
+                <TableCell className="text-slate-600">{item.actions.join("; ")}</TableCell>
+                <TableCell className="text-slate-600">{counts?.[item.role] ?? "—"}</TableCell>
               </TableRow>
             ))}
           </tbody>

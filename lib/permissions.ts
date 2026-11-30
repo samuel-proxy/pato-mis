@@ -16,7 +16,7 @@ export type Action =
   | "users.deactivate" // deactivate accounts — System Administrator only (FR23)
   | "reports.view" // system reports (FR24)
   | "audit.view" // audit log — System Administrator only (FR25)
-  | "backup.run" // scheduled backup — System Administrator only (FR26)
+  | "backup.manage" // backup schedule preferences — System Administrator only (FR26)
   | "sms.send" // send SMS reminders (FR30, FR31)
   | "ussd.view"; // USSD simulator and SMS log (FR27)
 
@@ -39,7 +39,7 @@ const ROLE_ACTIONS: Record<Role, Action[]> = {
     "users.deactivate",
     "reports.view",
     "audit.view",
-    "backup.run",
+    "backup.manage",
     "sms.send",
     "ussd.view",
     "products.manage",
@@ -79,7 +79,7 @@ export const ROLE_PERMISSIONS: RolePermission[] = [
   {
     role: "sysadmin",
     label: "System Administrator",
-    description: "Manages users, roles, audit log, reports and backups.",
-    actions: ["Create user accounts", "Assign roles", "Deactivate accounts", "View audit log", "Run backups", "View reports", "Send SMS reminders"],
+    description: "Manages users, roles, audit log, reports and backup schedule preferences.",
+    actions: ["Invite user accounts", "Assign roles", "Deactivate accounts", "View audit log", "Manage backup schedule", "View reports", "Send SMS reminders"],
   },
 ];

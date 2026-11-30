@@ -1,0 +1,189 @@
+[
+  {
+    "id": "TC-08",
+    "requirement": "Member registration",
+    "type": "Functional and business-rule verification",
+    "reason": "Confirm that a valid member receives a unique number and zero opening balances.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "ER-0004 was created with zero balances and an audit entry.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-09",
+    "requirement": "Member registration validation",
+    "type": "Functional and business-rule verification",
+    "reason": "Reject duplicate and malformed national identifiers.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Duplicate ID and seven-digit ID were rejected with clear messages.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-10",
+    "requirement": "Member search",
+    "type": "Functional and business-rule verification",
+    "reason": "Confirm case-insensitive name and membership-number search.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Name and membership-number searches returned only the matching members.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-11",
+    "requirement": "Repayment schedule calculation",
+    "type": "Functional and business-rule verification",
+    "reason": "Verify reducing balances, principal allocation and exact final settlement.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "24 instalments totalled KES 60,000 principal and ended at KES 0.00.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-12",
+    "requirement": "Loan eligibility and application",
+    "type": "Functional and business-rule verification",
+    "reason": "Confirm an eligible member can submit a pending loan with calculated repayment.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "A KES 100,000.00 application was stored as Pending with monthly repayment KES 8,884.88.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-13",
+    "requirement": "Loan policy refusal",
+    "type": "Functional and business-rule verification",
+    "reason": "Refuse amounts above eligibility, members in arrears and terms above the product maximum.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Over-limit, arrears and over-term applications were each refused before storage.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-14",
+    "requirement": "Loan decision and approval recheck",
+    "type": "Functional and business-rule verification",
+    "reason": "Prevent approval when eligibility changes after application and permit rejection.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Approval was refused after arrears arose; rejection then recorded the reason.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-15",
+    "requirement": "Loan disbursement",
+    "type": "Functional and business-rule verification",
+    "reason": "Allow disbursement only after approval and create transaction, SMS and audit records.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Pending disbursement was blocked; an approved loan was disbursed with all related records.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-16",
+    "requirement": "Member loan repayment",
+    "type": "Functional and business-rule verification",
+    "reason": "Reject overpayment and allow partial and final repayment.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Overpayment was refused; partial and final repayments updated the loan, transactions, SMS and arrears flag.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-17",
+    "requirement": "Savings contribution",
+    "type": "Functional and business-rule verification",
+    "reason": "Enforce the minimum and update balances for a valid contribution.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "KES 9.99 was refused; KES 1,000.00 increased deposits and savings and created a transaction.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-18",
+    "requirement": "Withdrawal request and processing",
+    "type": "Functional and business-rule verification",
+    "reason": "Enforce the 50% limit and update savings only on approval.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "KES 22,501.00 was refused; a KES 20,000.00 approval reduced savings to KES 25,000.00.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-19",
+    "requirement": "Member statements",
+    "type": "Functional and business-rule verification",
+    "reason": "Return only the signed-in member’s transactions, newest first.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Each statement contained only its owner’s records in descending date order.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-20",
+    "requirement": "SMS reminder targeting",
+    "type": "Functional and business-rule verification",
+    "reason": "Send contribution reminders to all members and arrears reminders only to members in arrears.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Three contribution reminders and one arrears reminder were logged as simulated deliveries.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-21",
+    "requirement": "Local prototype data export",
+    "type": "Functional and business-rule verification",
+    "reason": "Confirm the demo export is valid JSON and records an audit event.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "The local JSON export parsed successfully and recorded the export event; this is not a database backup.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-22",
+    "requirement": "Authentication profile resolution",
+    "type": "Functional and business-rule verification",
+    "reason": "Accept an active staff profile and reject inactive or unlinked member profiles.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "Active staff access succeeded; inactive staff and an unlinked member were refused.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-23",
+    "requirement": "System report parsing",
+    "type": "Functional and business-rule verification",
+    "reason": "Convert database report fields to application metrics and reject incomplete reports.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "All seven report metrics were mapped correctly; an incomplete report was rejected.",
+    "result": "PASS"
+  },
+  {
+    "id": "TC-24",
+    "requirement": "Backup schedule validation",
+    "type": "Functional and business-rule verification",
+    "reason": "Reject invalid times and submit a valid schedule to the database boundary.",
+    "environment": "Node.js isolated service test with seeded local prototype data",
+    "tool": "Node.js assert and project TypeScript services",
+    "expected": "The stated acceptance condition is satisfied",
+    "actual": "25:00 was refused; 02:30 invoked set_backup_schedule with the correct parameters.",
+    "result": "PASS"
+  }
+]
