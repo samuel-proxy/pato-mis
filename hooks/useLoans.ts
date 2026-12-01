@@ -2,63 +2,82 @@
 
 import { useMemo } from "react";
 import { usePato } from "@/hooks/usePato";
-import type { DB } from "@/lib/store";
-import { toCents } from "@/lib/store";
+import { createClient } from "@/lib/supabase/client";
 import * as loanService from "@/services/loanService";
+import {
+  createLoanApplication,
+  decideLoanApplication,
+  disburseApprovedLoan,
+  recordOfficeRepayment,
+  simulateDarajaPayment,
+} from "@/services/appDataService";
 import type { Loan, ScheduleRow } from "@/types/loan";
-import type { TxnChannel } from "@/types/transaction";
 
-/** Loans for the current user, with the loan actions bound to the store. */
 export function useLoans() {
-  const { db, user, run } = usePato();
-
+  const { db, user, refresh, setMsg } = usePato();
   const loans = useMemo(() => db?.loans ?? [], [db]);
   const myLoans = useMemo(
-    () => (user?.memberId ? loans.filter((l) => l.memberId === user.memberId) : []),
+    () => (user?.memberId ? loans.filter((loan) => loan.memberId === user.memberId) : []),
     [loans, user]
   );
-  const pendingLoans = useMemo(() => loans.filter((l) => l.status === "Pending"), [loans]);
+  const pendingLoans = useMemo(() => loans.filter((loan) => loan.status === "Pending"), [loans]);
 
-  /** Run a service function on a copy of the database and commit it. */
-  function act(fn: (d: DB) => string): boolean {
+  async function perform(action: () => Promise<string>): Promise<boolean> {
     if (!db || !user) return false;
-    return run(fn);
+    setMsg("");
+    try {
+      const message = await action();
+      await refresh();
+      setMsg(message);
+      return true;
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "The request could not be completed. Please try again.");
+      return false;
+    }
   }
 
   return {
     loans,
     myLoans,
     pendingLoans,
-    /** Eligibility for the signed-in member and a product (FR03). */
     eligibility: (productId: string) =>
       db && user?.memberId
         ? loanService.getEligibility(db, user.memberId, productId)
         : { eligibleCents: 0, reason: "" },
     schedule: (loan: Loan): ScheduleRow[] => loanService.getSchedule(loan),
     apply: (input: { productId: string; amountKes: number; termMonths: number; purpose: string }) =>
-      user?.memberId
-        ? act((d) =>
-            loanService.applyLoan(d, user.memberId as string, {
-              productId: input.productId,
-              amountCents: toCents(input.amountKes || 0),
-              termMonths: input.termMonths,
-              purpose: input.purpose,
-            })
-          )
-        : false,
-    repay: (loanId: string, amountKes: number, channel: TxnChannel = "Web") =>
+      user?.memberId && db
+        ? perform(() => createLoanApplication(createClient(), db, user, input))
+        : Promise.resolve(false),
+    repay: (loanId: string, amountKes: number) =>
       user
-        ? act((d) =>
-            loanService.repayMemberLoan(d, loanId, toCents(amountKes || 0), user.username, channel)
-          )
-        : false,
+        ? perform(async () => {
+            setMsg("Waiting for simulated Daraja STK Push payment...");
+            const reference = `SIM-${crypto.randomUUID()}`;
+            const receiptNo = await simulateDarajaPayment({
+              amountKes,
+              reference,
+              kind: "loan_repayment",
+              loanNo: loanId,
+            });
+            return `Payment Successful (SIMULATED). Receipt ${receiptNo}. No real M-Pesa payment was made.`;
+          })
+        : Promise.resolve(false),
     decide: (loanId: string, approve: boolean, note?: string) =>
-      user ? act((d) => loanService.decideLoan(d, loanId, approve, user.username, note)) : false,
+      user && db
+        ? perform(() =>
+            decideLoanApplication(createClient(), db, loanId, approve, user.id, note)
+          )
+        : Promise.resolve(false),
     disburse: (loanId: string) =>
-      user ? act((d) => loanService.disburseLoan(d, loanId, user.username)) : false,
+      user && db
+        ? perform(() => disburseApprovedLoan(createClient(), db, loanId, user.id))
+        : Promise.resolve(false),
     officerRepay: (loanId: string, amountKes: number) =>
-      user
-        ? act((d) => loanService.recordOfficeRepayment(d, loanId, toCents(amountKes || 0), user.username))
-        : false,
+      user && db
+        ? perform(() =>
+            recordOfficeRepayment(createClient(), db, loanId, amountKes, user.id)
+          )
+        : Promise.resolve(false),
   };
 }

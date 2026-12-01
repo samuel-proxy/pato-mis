@@ -27,7 +27,7 @@ function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString("en-KE") : "—";
 }
 
-/** Backup schedule preferences and backup records from Supabase. */
+/** Backup schedule preferences and recorded backups. */
 export default function BackupsPage() {
   const { user, ready } = useAuth(ROLES);
   const [frequency, setFrequency] = useState<BackupFrequency>("daily");
@@ -65,7 +65,7 @@ export default function BackupsPage() {
     setMessage("");
     try {
       await saveBackupSchedule(frequency, runTime);
-      setMessage("Backup schedule preference saved to Supabase.");
+      setMessage("Backup schedule preference saved.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to save the backup schedule.");
     } finally {
@@ -77,7 +77,7 @@ export default function BackupsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Backups</h1>
-        <p className="mt-1 text-sm text-slate-500">Manage backup schedule metadata and view recorded backups.</p>
+        <p className="mt-1 text-sm text-slate-500">Manage backup schedule preferences and view recorded backups.</p>
       </div>
 
       {message && (
@@ -87,9 +87,8 @@ export default function BackupsPage() {
       <Card>
         <h3 className="mb-2 font-bold text-slate-900">Schedule preference</h3>
         <p className="mb-3 text-sm text-slate-600">
-          This saves the preferred frequency and time in Supabase. It does not start a scheduled
-          backup job; configure and verify actual database backups in Supabase Dashboard under
-          Database → Backups.
+          This records the preferred frequency and time only; it does not schedule or run backups.
+          Check your organization&apos;s backup service for backup status.
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <label className="block text-sm">

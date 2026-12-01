@@ -78,7 +78,7 @@ export default function SystemAdminDashboard() {
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-slate-500">User Accounts</p>
           <h3 className="mt-2 text-2xl font-bold text-slate-900">{data.users.length}</h3>
-          <p className="mt-1 text-xs text-slate-400">{activeUsers} active</p>
+          <p className="mt-1 text-xs text-slate-600">{activeUsers} active</p>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-slate-500">Members</p>
@@ -109,7 +109,7 @@ export default function SystemAdminDashboard() {
             Backup preference: <b>{data.backup.frequency} at {data.backup.runTime}</b>
           </p>
           <p className="mt-2 text-xs text-slate-500">
-            Actual database backup status is managed in Supabase Dashboard.
+            Actual backup status is managed by your organization&apos;s backup service.
             {lastBackupRecord?.completedAt
               ? ` Latest recorded completion: ${new Date(lastBackupRecord.completedAt).toLocaleString("en-KE")}.`
               : ""}

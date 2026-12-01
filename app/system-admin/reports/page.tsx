@@ -13,7 +13,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sysadmin"];
 
-/** System report (FR24), generated and stored from live Supabase data. */
+/** System report generated from current SACCO activity. */
 export default function ReportsPage() {
   const { user, ready } = useAuth(ROLES);
   const [report, setReport] = useState<SystemReport | null>(null);
@@ -46,7 +46,7 @@ export default function ReportsPage() {
     setMessage("");
     try {
       setReport(await generateSystemReport());
-      setMessage("Report generated and saved to Supabase.");
+      setMessage("Report generated successfully.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to generate the report.");
     } finally {
@@ -70,7 +70,7 @@ export default function ReportsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Generate and view SACCO-wide figures calculated from Supabase data.
+          Generate and view figures for current SACCO activity.
         </p>
       </div>
 

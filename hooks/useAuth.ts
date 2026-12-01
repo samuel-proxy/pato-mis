@@ -13,7 +13,7 @@ export function useSession(): PatoValue {
 }
 
 /**
- * Require a signed-in user on this page (FR01). Redirects to /login when
+ * Require a signed-in user on this page. Redirects to /login when
  * there is no session, and to the user's own dashboard when the signed-in
  * role is not allowed on this page.
  */

@@ -10,7 +10,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["officer"];
 
-/** Membership file (FR08): details, loans and transactions for one member. */
+/** Membership file with details, loans and transactions. */
 export default function OfficerMemberDetailPage() {
   const { db, ready } = useAuth(ROLES);
   const params = useParams();

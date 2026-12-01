@@ -13,7 +13,7 @@ const ROLES: Role[] = ["officer"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Loan applications — approve / reject / disburse (FR09, FR10, FR12, FR11). */
+/** Loan applications with approval, rejection and disbursement actions. */
 export default function LoanApplicationsPage() {
   const { db, ready, msg } = useAuth(ROLES);
   const { loans, decide, disburse } = useLoans();

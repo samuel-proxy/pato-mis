@@ -10,9 +10,11 @@ export interface LoanProduct {
 
 export interface Loan {
   id: string;
+  databaseId?: string;
   memberId: string;
   productId: string;
   amountCents: number;
+  outstandingCents?: number;
   termMonths: number;
   ratePa: number;
   monthlyCents: number;

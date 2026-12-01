@@ -1,29 +1,34 @@
 "use client";
 
+import { useState } from "react";
 import { usePato } from "@/hooks/usePato";
+import { createClient } from "@/lib/supabase/client";
+import { queueSmsReminders } from "@/services/appDataService";
 import Table, { TableHead, TableRow, TableCell } from "@/components/ui/Table";
 import { fmtDate } from "@/lib/store";
-import * as notificationService from "@/services/notificationService";
 
 /**
- * SMS reminders and log (FR28, FR30, FR31). The gateway is SIMULATED:
- * messages are recorded in the SMS log with status Delivered. Gateway
- * callbacks (FR29) are therefore simulated too — no live delivery report
- * can arrive until a real gateway is connected.
+ * SMS reminders are persisted as queued records. Delivery requires a real SMS
+ * provider integration; queued messages are never reported as delivered.
  */
 export default function SmsPanel() {
-  const { db, user, commit, msg, setMsg } = usePato();
+  const { db, user, refresh, msg, setMsg } = usePato();
+  const [sending, setSending] = useState(false);
 
   if (!db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
-  const actor = user.username;
+  const currentDb = db;
 
-  function send(kind: "Contribution" | "Arrears") {
+  async function send(kind: "Contribution" | "Arrears") {
+    setSending(true);
+    setMsg("");
     try {
-      const copy = JSON.parse(JSON.stringify(db));
-      const result = notificationService.sendSms(copy, kind, actor);
-      commit(copy, result.message);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Something went wrong.");
+      const message = await queueSmsReminders(createClient(), currentDb, kind);
+      await refresh();
+      setMsg(message);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to queue SMS reminders.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -32,24 +37,25 @@ export default function SmsPanel() {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => send("Contribution")}
-          className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          disabled={sending}
+          onClick={() => void send("Contribution")}
+          className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         >
-          Send contribution reminders
+          Queue contribution reminders
         </button>
         <button
           type="button"
-          onClick={() => send("Arrears")}
-          className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          disabled={sending}
+          onClick={() => void send("Arrears")}
+          className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         >
-          Send arrears reminders
+          Queue arrears reminders
         </button>
       </div>
 
       <p className="text-xs text-slate-500">
         Contribution reminders go to all members; arrears reminders go only to members in arrears.
-        Delivery status is tracked for every SMS (FR28). Gateway callbacks are simulated as
-        Delivered (FR29) — no live Africa&apos;s Talking connection exists in this prototype.
+        Messages are queued, not sent. Configure a messaging service before using reminders.
       </p>
       {msg && <p className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm">{msg}</p>}
 
@@ -75,7 +81,7 @@ export default function SmsPanel() {
           ))}
         </tbody>
       </Table>
-      {db.sms.length === 0 && <p className="text-sm text-slate-500">No SMS sent yet.</p>}
+      {db.sms.length === 0 && <p className="text-sm text-slate-500">No reminder records yet.</p>}
     </div>
   );
 }

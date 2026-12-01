@@ -18,7 +18,7 @@ import type { Role } from "@/types/user";
 const ROLES: Role[] = ["sysadmin"];
 const USER_ROLES: Role[] = ["member", "officer", "sacco_admin", "sysadmin"];
 
-/** Users (FR21, FR22, FR23): live profiles, role changes and activation. */
+/** Manage user roles, access, and invitations. */
 export default function UsersPage() {
   const { user, ready } = useAuth(ROLES);
   const [users, setUsers] = useState<SystemUser[]>([]);
@@ -84,7 +84,7 @@ export default function UsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Users</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {users.length} Supabase account(s). Only the system administrator manages roles and access.
+            {users.length} account(s). Only the system administrator manages roles and access.
           </p>
         </div>
         <Link
@@ -174,7 +174,7 @@ export default function UsersPage() {
                         {resendingUserId === account.id ? "Sending..." : "Resend invite"}
                       </button>
                     ) : (
-                      <span className="text-sm text-slate-400">—</span>
+                      <span className="text-sm text-slate-600">—</span>
                     )}
                   </TableCell>
                 </TableRow>

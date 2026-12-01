@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
   if (profileError) {
-    return NextResponse.json({ error: profileError.message }, { status: 500 });
+    return NextResponse.json({ error: "Unable to verify administrator access. Please try again." }, { status: 500 });
   }
   if (!actorProfile?.is_active || !["system_admin", "sacco_admin"].includes(actorProfile.role)) {
     return NextResponse.json({ error: "An active administrator profile is required." }, { status: 403 });
@@ -103,9 +103,9 @@ export async function POST(request: Request) {
   let redirectTo: string;
   try {
     redirectTo = getAuthConfirmRedirectTo();
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Server invitations are not configured." },
+      { error: "Invitations are temporarily unavailable. Contact your system administrator." },
       { status: 500 }
     );
   }
@@ -113,9 +113,9 @@ export async function POST(request: Request) {
   let adminClient;
   try {
     adminClient = createAdminClient();
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Server invitations are not configured." },
+      { error: "Invitations are temporarily unavailable. Contact your system administrator." },
       { status: 500 }
     );
   }
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
     ]);
     if (nationalIdResult.error || phoneResult.error) {
       return NextResponse.json(
-        { error: nationalIdResult.error?.message ?? phoneResult.error?.message },
+        { error: "Unable to verify the member's details. Please try again." },
         { status: 500 }
       );
     }
@@ -146,7 +146,7 @@ export async function POST(request: Request) {
       .eq("email", email)
       .maybeSingle();
     if (existingProfileError) {
-      return NextResponse.json({ error: existingProfileError.message }, { status: 500 });
+      return NextResponse.json({ error: "Unable to check for an existing account. Please try again." }, { status: 500 });
     }
     if (existingProfile) {
       return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
@@ -158,12 +158,12 @@ export async function POST(request: Request) {
     redirectTo,
   });
   if (inviteError) {
-    return NextResponse.json({ error: inviteError.message }, { status: 400 });
+    return NextResponse.json({ error: "We couldn't send the invitation. Please try again later." }, { status: 400 });
   }
   const invitedUser = inviteData.user;
   if (!invitedUser) {
     return NextResponse.json(
-      { error: "Supabase sent no user record for this invitation. Check Authentication > Users before retrying." },
+      { error: "The invitation could not be completed. Contact your system administrator before retrying." },
       { status: 502 }
     );
   }
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
   });
   if (profileUpsertError) {
     return NextResponse.json(
-      { error: `Invitation sent, but the profile could not be configured: ${profileUpsertError.message}. The account remains inactive; resolve it in Supabase before retrying.` },
+      { error: "The invitation was sent, but account setup did not finish. The account remains inactive. Contact your system administrator before retrying." },
       { status: 500 }
     );
   }
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
       .single();
     if (memberError) {
       return NextResponse.json(
-        { error: `Invitation sent, but the member record could not be completed: ${memberError.message}. The account remains inactive; resolve the pending invitation in Supabase before retrying.` },
+        { error: "The invitation was sent, but member registration did not finish. The account remains inactive. Contact your system administrator before retrying." },
         { status: 500 }
       );
     }
@@ -214,7 +214,7 @@ export async function POST(request: Request) {
       .eq("id", invitedUser.id);
     if (activateError) {
       return NextResponse.json(
-        { error: `Member ${membershipNo} was saved, but the account could not be activated: ${activateError.message}. Activate the profile in Supabase after reviewing it.` },
+        { error: `Member ${membershipNo} was saved, but the account could not be activated. Contact your system administrator before retrying.` },
         { status: 500 }
       );
     }
@@ -229,7 +229,7 @@ export async function POST(request: Request) {
   });
   if (auditError) {
     return NextResponse.json(
-      { error: `Invitation completed for ${email}, but the audit log could not be written: ${auditError.message}. Do not retry the invitation.` },
+      { error: `Invitation completed for ${email}, but the activity could not be recorded. Do not retry; contact your system administrator.` },
       { status: 500 }
     );
   }

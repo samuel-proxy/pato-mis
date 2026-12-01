@@ -21,7 +21,7 @@ export default function SaccoAdminDashboard() {
     savings: db.members.reduce((s, m) => s + m.savingsCents, 0),
     outstanding: db.loans
       .filter((l) => l.status === "Disbursed" || l.status === "Approved")
-      .reduce((s, l) => s + (l.amountCents - l.repaidCents), 0),
+      .reduce((s, l) => s + (l.outstandingCents ?? l.amountCents - l.repaidCents), 0),
     pendingLoans: db.loans.filter((l) => l.status === "Pending").length,
     pendingWithdrawals: db.withdrawals.filter((w) => w.status === "Pending").length,
     inArrears: db.members.filter((m) => m.inArrears).length,
@@ -75,6 +75,11 @@ export default function SaccoAdminDashboard() {
               {a.action} — {a.detail}
             </p>
           ))}
+          {db.audit.length === 0 && (
+            <p className="text-sm text-slate-500">
+              Audit records are restricted to system administrators.
+            </p>
+          )}
         </Card>
       </div>
 

@@ -11,7 +11,7 @@ import {
 import type { Loan, LoanApplicationInput, ScheduleRow } from "@/types/loan";
 import type { TxnChannel } from "@/types/transaction";
 
-/** Loan eligibility for a member and product (FR03). */
+/** Loan eligibility for a member and product. */
 export function getEligibility(db: DB, memberId: string, productId: string) {
   const product = db.products.find((p) => p.id === productId) || db.products[0];
   return eligibility(db, memberId, product);
@@ -25,7 +25,7 @@ export function getSchedule(loan: Loan): ScheduleRow[] {
   return repaymentSchedule(loan.amountCents, loan.ratePa, loan.termMonths);
 }
 
-/** Apply for a loan (FR03). Throws with a plain message when refused. */
+/** Apply for a loan. Throws with a plain message when refused. */
 export function applyLoan(db: DB, memberId: string, input: LoanApplicationInput): string {
   const me = db.members.find((m) => m.id === memberId);
   if (!me) throw new Error("Member not found.");
@@ -65,7 +65,7 @@ export function applyLoan(db: DB, memberId: string, input: LoanApplicationInput)
   return `Loan application submitted for ${fmtKES(amountCents)}. Status: Pending — a Credit Officer will decide.`;
 }
 
-/** Approve or reject a loan (FR09, FR10). Eligibility is re-checked at approval. */
+/** Approve or reject a loan. Eligibility is re-checked at approval. */
 export function decideLoan(
   db: DB,
   loanId: string,
@@ -87,7 +87,7 @@ export function decideLoan(
   return approve ? `${loanId} approved.` : `${loanId} rejected.`;
 }
 
-/** Disburse an approved loan (FR12). */
+/** Disburse an approved loan. */
 export function disburseLoan(db: DB, loanId: string, actor: string): string {
   const ln = db.loans.find((l) => l.id === loanId);
   if (!ln) throw new Error("Loan not found.");
@@ -119,7 +119,7 @@ export function disburseLoan(db: DB, loanId: string, actor: string): string {
   return `${loanId} disbursed.`;
 }
 
-/** A member repays their own loan (FR04). Full repayment clears arrears. */
+/** A member repays their own loan. Full repayment clears arrears. */
 export function repayMemberLoan(
   db: DB,
   loanId: string,
@@ -164,7 +164,7 @@ export function repayMemberLoan(
   return `Repayment of ${fmtKES(amountCents)} recorded for ${loanId}.`;
 }
 
-/** A credit officer records a repayment at the office (FR13). */
+/** A credit officer records a repayment at the office. */
 export function recordOfficeRepayment(
   db: DB,
   loanId: string,

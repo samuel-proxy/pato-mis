@@ -22,7 +22,7 @@ export default function OfficerDashboard() {
     deposits: db.members.reduce((s, m) => s + m.depositsCents, 0),
     outstanding: db.loans
       .filter((l) => l.status === "Disbursed" || l.status === "Approved")
-      .reduce((s, l) => s + (l.amountCents - l.repaidCents), 0),
+      .reduce((s, l) => s + (l.outstandingCents ?? l.amountCents - l.repaidCents), 0),
     repayments: db.txns.filter((t) => t.type === "Loan Repayment").reduce((s, t) => s + t.amountCents, 0),
     pendingWithdrawals: db.withdrawals.filter((w) => w.status === "Pending").length,
     inArrears: db.members.filter((m) => m.inArrears).length,
@@ -80,6 +80,11 @@ export default function OfficerDashboard() {
               {a.action} — {a.detail}
             </p>
           ))}
+          {db.audit.length === 0 && (
+            <p className="text-sm text-slate-500">
+              Audit records are restricted to system administrators.
+            </p>
+          )}
         </Card>
       </div>
 

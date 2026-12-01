@@ -3,7 +3,7 @@ import { audit, toCents, uid } from "@/lib/store";
 import type { LoanProduct } from "@/types/loan";
 import type { Settings } from "@/types/policy";
 
-/** Save loan product settings (FR19). Throws on invalid values. */
+/** Save loan product settings. Throws on invalid values. */
 export function updateProducts(db: DB, products: LoanProduct[], actor: string): string {
   for (const p of products) {
     if (!p.name.trim()) throw new Error("Each loan product needs a name.");
@@ -16,7 +16,7 @@ export function updateProducts(db: DB, products: LoanProduct[], actor: string): 
   return "Loan product settings saved.";
 }
 
-/** Create a new loan product (FR19). */
+/** Create a new loan product. */
 export function createProduct(
   db: DB,
   input: { name: string; ratePa: number; maxMonths: number; ceilingKes: number },
@@ -35,7 +35,7 @@ export function createProduct(
   return `Loan product ${input.name.trim()} created.`;
 }
 
-/** Save the contribution policy (FR20): minimum contribution, deposit multiplier, withdrawal limit. */
+/** Save the contribution policy: minimum contribution, deposit multiplier, and withdrawal limit. */
 export function updateSettings(db: DB, patch: Partial<Settings>, actor: string): string {
   Object.assign(db.settings, patch);
   audit(db, actor, "Contribution policy updated", "Contribution policy saved.");

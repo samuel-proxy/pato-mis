@@ -1,85 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
-import { getRegisteredMember, type RegisteredMember } from "@/services/saccoAdminService";
+import LoansTable from "@/components/tables/LoansTable";
+import TransactionsTable from "@/components/tables/TransactionsTable";
+import { fmtKES, outstandingLoans } from "@/lib/store";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 
-/** Membership file (FR08): database-backed member profile. */
 export default function SaccoAdminMemberDetailPage() {
-  const { user, ready } = useAuth(ROLES);
+  const { db, ready } = useAuth(ROLES);
   const params = useParams<{ id: string }>();
-  const [member, setMember] = useState<RegisteredMember | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!user || !params.id) return;
-    let active = true;
-    void getRegisteredMember(params.id)
-      .then((row) => {
-        if (active) setMember(row);
-      })
-      .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Unable to load member.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [params.id, user]);
-
-  if (!ready || !user || loading) return <p className="text-sm text-slate-500">Loading...</p>;
-  if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>;
+  if (!ready || !db) return <p className="text-sm text-slate-500">Loading...</p>;
+  const member = db.members.find((item) => item.databaseId === params.id);
   if (!member) return <p className="text-sm text-slate-500">Member not found.</p>;
+
+  const loans = db.loans.filter((loan) => loan.memberId === member.id);
+  const transactions = db.txns.filter((txn) => txn.memberId === member.id);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
-          Membership file — {member.name} ({member.membershipNo})
+          Membership file — {member.name} ({member.id})
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Member details loaded from the Supabase database.
+          Membership details, balances, loans and transactions.
         </p>
       </div>
 
       <Card>
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-slate-500">National ID</dt>
-            <dd className="font-medium text-slate-900">
-              {member.nationalId} {member.idVerified ? "(verified)" : "(not verified)"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Phone</dt>
-            <dd className="font-medium text-slate-900">{member.phone}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Email</dt>
-            <dd className="font-medium text-slate-900">{member.email || "Not provided"}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Joined</dt>
-            <dd className="font-medium text-slate-900">{member.joinedOn}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Status</dt>
-            <dd className="font-medium text-slate-900">{member.status}</dd>
-          </div>
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <p>Name: <b>{member.name}</b></p>
+          <p>National ID: <b>{member.nationalId}</b> {member.idVerified ? "(verified)" : "(not verified)"}</p>
+          <p>Phone: <b>{member.phone}</b></p>
+          <p>Email: <b>{member.email || "Not provided"}</b></p>
+          <p>Joined: <b>{member.joined}</b></p>
+          <p>Deposits: <b>{fmtKES(member.depositsCents)}</b></p>
+          <p>Savings: <b>{fmtKES(member.savingsCents)}</b></p>
+          <p>Outstanding loans: <b>{fmtKES(outstandingLoans(db, member.id))}</b></p>
+          <p>Status: <b>{member.inArrears ? "In arrears" : "Good standing"}</b></p>
         </dl>
       </Card>
 
-      <p className="text-sm text-slate-500">
-        Loan and transaction history on this screen has not yet been connected to Supabase.
-      </p>
+      <Card>
+        <h3 className="mb-3 font-bold text-slate-900">Loans</h3>
+        <LoansTable loans={loans} products={db.products} />
+      </Card>
+
+      <Card>
+        <h3 className="mb-3 font-bold text-slate-900">Transactions</h3>
+        <TransactionsTable txns={transactions} />
+      </Card>
     </div>
   );
 }

@@ -5,10 +5,13 @@ No migration or Supabase CLI step is required. Use the Supabase Dashboard for
 configuration; **do not run the migration or use the Supabase CLI**.
 
 The login uses Supabase Auth and checks the user's `public.profiles` row.
-SACCO Admin member, loan-product, policy, and feedback screens, along with
-System Admin dashboard, user management, reports, audit logs, products, and
-backup schedule preferences use Supabase. Some operational screens and the USSD/SMS simulator
-still use browser-local demo data.
+All role dashboards, member/loan/savings/withdrawal views and actions, feedback,
+products, policies, users, reports, audit logs, backup preferences, and the
+USSD/SMS simulator now read from or write to Supabase. The app no longer
+seeds or falls back to browser-local business data. Ledger and audit records
+remain append-only where the database schema requires it.
+Credit officers can review pending withdrawals; approvals atomically record
+cash withdrawals in the savings ledger, and rejections require a reason.
 
 ## 1. Check the project settings
 
@@ -100,7 +103,9 @@ and apply the required policies:
 
 1. In Supabase Dashboard, open **SQL Editor** and create a new query.
 2. Open [`supabase/dashboard-setup.sql`](./supabase/dashboard-setup.sql) in
-   this repository, copy its contents into the SQL Editor, and run it once.
+   this repository, copy its contents into the SQL Editor, and run it. If you
+   already ran an earlier version, run the updated script again; it is designed
+   to update the existing policies and functions.
    This is a Dashboard-only schema extension; do not run the initial schema
    file or use the Supabase CLI.
 3. If the script reports missing tables or columns, stop and compare your
@@ -113,6 +118,11 @@ reports. It also makes the configured withdrawal percentage and cap apply to
 the database withdrawal-availability function. If there is no active
 contribution-policy row, it creates the original starter values (KES 1,000
 monthly, due on the 5th, KES 50 late penalty); review these in Table Editor.
+It grants staff the role-scoped reads and inserts needed for the live
+dashboards and notification/USSD logs, and grants credit officers the
+withdrawal decision permissions and required table operations. RLS still
+limits writes by role, and immutable ledgers cannot be edited or deleted. It
+does not weaken the financial-ledger policies.
 
 ## 6. Restart and run the app
 
@@ -151,6 +161,28 @@ The system administrator can resend an unaccepted invitation from
 
 The backup schedule page stores only the preferred frequency and time. It does
 not schedule or export a real database backup; manage actual backups in
-**Database > Backups** in the Supabase Dashboard. USSD and SMS remain simulated.
-Existing local demo passwords are removed from local storage when the app loads;
-do not copy demo data or credentials into Supabase.
+**Database > Backups** in the Supabase Dashboard. SMS reminder actions persist
+queued messages but do not deliver them without a configured SMS provider.
+USSD inputs and responses are saved as simulator records, not sent through a
+live USSD gateway.
+
+## Test-only Daraja simulation
+
+The member savings and loan repayment screens can show a simulated STK Push
+flow in local development. It displays **Waiting for payment**, then
+**Payment Successful (SIMULATED)** and writes the test transaction to the
+database ledger. It does not contact Safaricom or move real money. The server
+endpoint is disabled outside `next dev`.
+
+Only enable this against a separate Supabase project containing test data. In
+that test project's local `.env.local`, set:
+
+```env
+DARAJA_SIMULATION_ENABLED=true
+NEXT_PUBLIC_DARAJA_SIMULATION_ENABLED=true
+```
+
+Keep both values `false` (or omit them) for production and never enable the
+simulation against the live SACCO database. A real Daraja integration must
+only post ledger entries after a verified Safaricom callback; the simulation
+is not a substitute for that integration.

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
 import { fmtKES, outstandingLoans } from "@/lib/store";
-import { addFeedback } from "@/lib/feedback";
+import { createClient } from "@/lib/supabase/client";
+import { submitMemberFeedback } from "@/services/appDataService";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
@@ -13,24 +14,38 @@ const inp =
 
 /** Member profile: own record, account and feedback. */
 export default function ProfilePage() {
-  const { db, user, ready, msg, reset, setMsg } = useAuth(ROLES);
+  const { db, user, ready, msg, setMsg } = useAuth(ROLES);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
-  const memberName = user.name;
-  const me = db.members.find((m) => m.id === user.memberId);
+  const memberUser = user;
+  const me = db.members.find((m) => m.id === memberUser.memberId);
 
-  function sendFeedback() {
+  async function sendFeedback() {
     if (!subject.trim() || !message.trim()) {
       setMsg("Subject and message are required.");
       return;
     }
-    addFeedback(memberName, subject.trim(), message.trim());
-    setSubject("");
-    setMessage("");
-    setSent(true);
+    if (!memberUser.memberId) {
+      setMsg("No member record is linked to this account.");
+      return;
+    }
+    setSubmitting(true);
+    setMsg("");
+    try {
+      await submitMemberFeedback(createClient(), memberUser.memberId, subject, message);
+      setSubject("");
+      setMessage("");
+      setSent(true);
+      setMsg("Thank you — your feedback was submitted.");
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to send feedback.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -70,7 +85,7 @@ export default function ProfilePage() {
           <p className="text-sm text-slate-500">No member record linked to this account.</p>
         )}
         <p className="mt-3 text-sm text-slate-600">
-          Signed in as <b>{user.username}</b> ({user.name}).
+          Signed in as <b>{memberUser.username}</b> ({memberUser.name}).
         </p>
       </Card>
 
@@ -92,28 +107,14 @@ export default function ProfilePage() {
           </label>
           <button
             type="button"
-            onClick={sendFeedback}
-            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            disabled={submitting}
+            onClick={() => void sendFeedback()}
+            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           >
-            Send feedback
+            {submitting ? "Sending..." : "Send feedback"}
           </button>
-          {sent && <p className="text-sm text-green-700">Thank you — your feedback was sent to the SACCO administrator.</p>}
+          {sent && <p className="text-sm text-green-700">Feedback saved and visible to the SACCO administrator.</p>}
         </div>
-      </Card>
-
-      <Card>
-        <h3 className="mb-2 font-bold text-slate-900">Demo Data</h3>
-        <p className="text-sm text-slate-600">
-          This prototype stores its data in your browser only. Resetting restores the seeded demo
-          data (Mary, James and Grace, their loans and settings).
-        </p>
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-3 rounded border border-slate-400 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
-        >
-          Reset demo data
-        </button>
       </Card>
     </div>
   );

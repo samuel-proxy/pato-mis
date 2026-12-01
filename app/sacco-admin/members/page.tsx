@@ -13,7 +13,7 @@ const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Members (FR08): search database member records and open membership files. */
+/** Search member records and open membership files. */
 export default function SaccoAdminMembersPage() {
   const { user, ready } = useAuth(ROLES);
   const [members, setMembers] = useState<RegisteredMember[]>([]);

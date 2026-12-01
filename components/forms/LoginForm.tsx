@@ -11,7 +11,7 @@ interface LoginFormProps {
   isSubmitting?: boolean;
 }
 
-/** Sign-in form (FR01). Authentication uses the account email and password. */
+/** Sign-in form using the account email and password. */
 export default function LoginForm({ onSubmit, error, isSubmitting = false }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

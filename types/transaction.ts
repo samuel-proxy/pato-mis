@@ -2,8 +2,11 @@ export type TxnType =
   | "Contribution"
   | "Loan Repayment"
   | "Withdrawal"
+  | "Withdrawal Reversal"
+  | "Contribution Reversal"
   | "Loan Disbursement"
-  | "Loan Application";
+  | "Loan Application"
+  | "Loan Repayment Reversal";
 
 export type TxnChannel = "Web" | "USSD" | "Office";
 

@@ -41,6 +41,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { name: "Loan Applications", href: "/credit-officer/loan-applications" },
     { name: "Disbursements", href: "/credit-officer/disbursements" },
     { name: "Repayments", href: "/credit-officer/repayments" },
+    { name: "Withdrawals", href: "/credit-officer/withdrawals" },
     { name: "Members", href: "/credit-officer/members" },
     { name: "USSD & SMS", href: "/credit-officer/ussd-sms" },
   ],

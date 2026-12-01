@@ -11,7 +11,7 @@ const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Contribution policy (FR20) and the credit rules it drives. */
+/** Contribution policy and the credit rules it drives. */
 export default function PoliciesPage() {
   const { user, ready } = useAuth(ROLES);
   const [monthlyContribution, setMonthlyContribution] = useState("1000");
@@ -73,7 +73,7 @@ export default function PoliciesPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Policies</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Contribution policy and the credit rules it drives (FR20, FR03, FR06).
+          Contribution policy and the credit rules it drives.
         </p>
       </div>
 
@@ -92,8 +92,7 @@ export default function PoliciesPage() {
           <p className="text-sm text-slate-500">Loading policy...</p>
         ) : !policy ? (
           <p className="text-sm text-slate-600">
-            Policy settings are unavailable. Review the error above and confirm the Dashboard setup SQL
-            has been applied.
+            Policy settings are unavailable. Please try again or contact the system administrator.
           </p>
         ) : (
           <>

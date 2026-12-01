@@ -40,7 +40,7 @@ export interface AdminFeedback {
 }
 
 function throwOnError(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+  if (error) throw new Error("Unable to complete this request. Please try again.");
 }
 
 export async function listLoanProducts(): Promise<AdminLoanProduct[]> {
@@ -223,7 +223,7 @@ export async function registerMember(input: MemberRegistrationInput): Promise<st
     throw new Error(result.error ?? "Unable to register member and send invitation.");
   }
   if (!result.membershipNo) {
-    throw new Error("Member invitation completed, but no membership number was returned.");
+    throw new Error("Member registration could not be confirmed. Contact your administrator.");
   }
   return result.membershipNo;
 }

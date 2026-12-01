@@ -4,34 +4,51 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
 import TransactionsTable from "@/components/tables/TransactionsTable";
-import { fmtKES, toCents } from "@/lib/store";
-import * as savingsService from "@/services/savingsService";
+import { fmtKES } from "@/lib/store";
+import { simulateDarajaPayment } from "@/services/appDataService";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Savings and contributions (FR07). */
+/** Savings and contributions. */
 export default function SavingsPage() {
-  const { db, user, ready, msg, run } = useAuth(ROLES);
+  const { db, user, ready, msg, setMsg, refresh } = useAuth(ROLES);
   const [amount, setAmount] = useState("");
+  const [paying, setPaying] = useState(false);
+  const simulationEnabled =
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_DARAJA_SIMULATION_ENABLED === "true";
 
   if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
   const me = db.members.find((m) => m.id === user.memberId);
   if (!me) return <p className="text-sm text-slate-500">No member record found for this account.</p>;
-  const memberId = me.id;
-  const actor = user.username;
-
   const myContributions = db.txns.filter(
     (t) => t.memberId === me.id && t.type === "Contribution"
   );
 
-  function postContribution() {
-    const ok = run((d) =>
-      savingsService.contribute(d, memberId, toCents(Number(amount) || 0), actor, "Web")
-    );
-    if (ok) setAmount("");
+  async function postContribution() {
+    if (!simulationEnabled) {
+      setMsg("M-Pesa payments are not available yet. No payment was made.");
+      return;
+    }
+    setPaying(true);
+    setMsg("Waiting for simulated Daraja STK Push payment...");
+    try {
+      const receiptNo = await simulateDarajaPayment({
+        amountKes: Number(amount) || 0,
+        reference: `SIM-${crypto.randomUUID()}`,
+        kind: "contribution",
+      });
+      await refresh();
+      setMsg(`Payment Successful (SIMULATED). Receipt ${receiptNo}. No real M-Pesa payment was made.`);
+      setAmount("");
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "The simulated payment could not be completed.");
+    } finally {
+      setPaying(false);
+    }
   }
 
   return (
@@ -49,9 +66,15 @@ export default function SavingsPage() {
       )}
 
       <Card>
-        <h3 className="mb-2 font-bold text-slate-900">Post a Savings Contribution</h3>
+        <h3 className="mb-2 font-bold text-slate-900">M-Pesa contribution</h3>
         <p className="mb-3 text-sm text-slate-600">
           Minimum monthly contribution: {fmtKES(db.settings.minContributionCents)}.
+        </p>
+        <p className="mb-3 text-sm text-amber-800">
+          Real M-Pesa payments are not available. Payment simulation is{" "}
+          {simulationEnabled
+            ? "available for testing only. It must only be used with separate test data and does not charge real M-Pesa."
+            : "currently disabled. It may only be enabled in local development with separate test data, never live SACCO records."}
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="block text-sm">
@@ -59,16 +82,23 @@ export default function SavingsPage() {
             <input
               className={`${inp} mt-1`}
               type="number"
+              min={db.settings.minContributionCents / 100}
+              step="1"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
           </label>
           <button
             type="button"
-            onClick={postContribution}
-            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            onClick={() => void postContribution()}
+            disabled={paying || !simulationEnabled}
+            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           >
-            Post contribution
+            {paying
+              ? "Waiting for payment..."
+              : simulationEnabled
+                ? "Simulate payment"
+                : "Simulation unavailable"}
           </button>
         </div>
       </Card>

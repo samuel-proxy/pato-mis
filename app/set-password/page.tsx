@@ -44,7 +44,7 @@ export default function SetPasswordPage() {
 
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
-        setError(updateError.message);
+        setError("We couldn't update your password. Request a new link or contact your administrator.");
         return;
       }
 
@@ -53,24 +53,24 @@ export default function SetPasswordPage() {
         password,
       });
       if (signInError) {
-        setError(`Supabase saved the password but rejected a fresh sign-in: ${signInError.message}. Ask your administrator to check the invited account.`);
+        setError("Your password was updated, but we couldn't sign you in. Return to sign in or contact your administrator.");
         return;
       }
       if (!signInData.user) {
-        setError("Supabase accepted the password but returned no user for sign-in. Please contact your administrator.");
+        setError("Your password was updated, but we couldn't open your account. Contact your administrator.");
         return;
       }
 
       const appUser = await resolveAppUser(supabase, signInData.user);
       if ("error" in appUser) {
-        setError(`Password verified, but your application profile could not be loaded: ${appUser.error}`);
+        setError("Your password was updated, but we couldn't open your account. Contact your administrator.");
         return;
       }
 
       router.replace(roleHome(appUser.user.role));
       router.refresh();
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to set your password.");
+    } catch {
+      setError("We couldn't set your password. Request a new link or contact your administrator.");
     } finally {
       setSaving(false);
     }

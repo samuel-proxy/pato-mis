@@ -9,7 +9,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sysadmin"];
 
-/** Audit log (FR25): Supabase records are append-only and cannot be changed here. */
+/** Audit history; entries cannot be changed here. */
 export default function AuditLogsPage() {
   const { user, ready } = useAuth(ROLES);
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
@@ -41,7 +41,7 @@ export default function AuditLogsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Audit Logs</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Recent Supabase activity. Entries cannot be edited or deleted.
+          Recent system activity. Entries cannot be edited or deleted.
         </p>
       </div>
 

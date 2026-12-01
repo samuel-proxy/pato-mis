@@ -13,7 +13,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 
-/** Member feedback inbox, backed by Supabase. */
+/** Member feedback inbox. */
 export default function FeedbackPage() {
   const { user, ready } = useAuth(ROLES);
   const [items, setItems] = useState<AdminFeedback[]>([]);

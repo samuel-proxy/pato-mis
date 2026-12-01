@@ -21,7 +21,7 @@ export default function AcceptInvitationPage({ searchParams }: ConfirmationPageP
   const type = params.type === "invite" || params.type === "recovery" ? params.type : null;
   const invalidLink = !tokenHash || !type;
   const invalidLinkMessage =
-    "This email link did not include its verification details. Check the Supabase email template uses RedirectTo with token_hash={{ .TokenHash }} and type=invite (or recovery for password resets), then send a new email.";
+    "This email link is incomplete. Ask your administrator to send a new one.";
 
   async function verifyInvitation() {
     if (!tokenHash || !type) {
@@ -39,19 +39,17 @@ export default function AcceptInvitationPage({ searchParams }: ConfirmationPageP
       if (verifyError) {
         setError(
           type === "recovery"
-            ? `This password reset link could not be verified: ${verifyError.message}. In Supabase Authentication > Email Templates > Reset password, use the app's RedirectTo with token_hash={{ .TokenHash }} and type=recovery, then request a new reset link.`
-            : `This invitation link could not be verified: ${verifyError.message}`
+            ? "This password reset link is invalid or expired. Request a new reset email."
+            : "This invitation link is invalid or expired. Ask your administrator to resend it."
         );
         return;
       }
 
       router.replace("/set-password");
       router.refresh();
-    } catch (verificationError) {
+    } catch {
       setError(
-        verificationError instanceof Error
-          ? verificationError.message
-          : "Unable to verify this invitation."
+        "We couldn't verify this link. Request a new email or contact your administrator."
       );
     } finally {
       setVerifying(false);

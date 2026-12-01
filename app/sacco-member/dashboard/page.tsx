@@ -11,7 +11,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
 
-/** Member dashboard (FR02 balances, FR03 eligibility). */
+/** Member dashboard with balances and loan eligibility. */
 export default function MemberDashboard() {
   const { db, user, ready } = useAuth(ROLES);
   const { myLoans, eligibility } = useLoans();
@@ -35,22 +35,22 @@ export default function MemberDashboard() {
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm font-medium text-slate-500">Total Savings</p>
             <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(me.savingsCents)}</h3>
-            <p className="mt-1 text-xs text-slate-400">Accumulated contributions</p>
+            <p className="mt-1 text-xs text-slate-600">Accumulated contributions</p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm font-medium text-slate-500">Total Deposits</p>
             <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(me.depositsCents)}</h3>
-            <p className="mt-1 text-xs text-slate-400">Deposits drive loan eligibility</p>
+            <p className="mt-1 text-xs text-slate-600">Deposits drive loan eligibility</p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm font-medium text-slate-500">Outstanding Balance</p>
             <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(outstanding)}</h3>
-            <p className="mt-1 text-xs text-slate-400">Remaining loan balance</p>
+            <p className="mt-1 text-xs text-slate-600">Remaining loan balance</p>
           </div>
           <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm font-medium text-slate-500">Max You Can Borrow</p>
             <h3 className="mt-2 text-2xl font-bold text-slate-900">{fmtKES(elig.eligibleCents)}</h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600">
               {me.inArrears ? "In arrears — no new loan" : "Deposits x 3 less outstanding loans"}
             </p>
           </div>
@@ -93,21 +93,21 @@ export default function MemberDashboard() {
             className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm transition hover:border-blue-300 hover:bg-slate-50"
           >
             <span className="font-semibold">Apply for a Loan</span>
-            <p className="mt-1 text-xs text-slate-400">Submit a new loan application.</p>
+            <p className="mt-1 text-xs text-slate-600">Submit a new loan application.</p>
           </Link>
           <Link
             href="/sacco-member/savings"
             className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm transition hover:border-blue-300 hover:bg-slate-50"
           >
             <span className="font-semibold text-green-600">View Savings</span>
-            <p className="mt-1 text-xs text-slate-400">Check your savings contributions.</p>
+            <p className="mt-1 text-xs text-slate-600">Check your savings contributions.</p>
           </Link>
           <Link
             href="/sacco-member/statements"
             className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm transition hover:border-blue-300 hover:bg-slate-50"
           >
             <span className="font-semibold text-green-600">View Statements</span>
-            <p className="mt-1 text-xs text-slate-400">Review your financial records.</p>
+            <p className="mt-1 text-xs text-slate-600">Review your financial records.</p>
           </Link>
         </div>
       </div>

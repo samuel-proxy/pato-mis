@@ -7,7 +7,7 @@ const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
 interface MemberFormProps {
-  /** Returns the database-generated membership number. */
+  /** Returns the assigned membership number. */
   onSubmit: (input: MemberRegistrationInput) => Promise<string>;
 }
 
@@ -84,11 +84,11 @@ export default function MemberForm({ onSubmit }: MemberFormProps) {
           checked={idVerified}
           onChange={(e) => setIdVerified(e.target.checked)}
         />
-        ID verified (FR16)
+        ID verified
       </label>
 
       <p className="text-xs text-slate-500">
-        The database generates the membership number. An invitation is emailed to the member, who
+        A membership number is assigned automatically. An invitation is emailed to the member, who
         creates their own password. Staff never set or share a member password.
       </p>
 

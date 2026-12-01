@@ -40,7 +40,7 @@ export async function resolveAppUser(
     .eq("id", authUser.id)
     .maybeSingle();
 
-  if (error) return { error: `Unable to verify your profile: ${error.message}` };
+  if (error) return { error: "We couldn't verify your account. Contact your administrator." };
   if (!isProfileRow(data)) {
     return { error: "No valid application profile is linked to this account. Contact your administrator." };
   }
@@ -56,7 +56,7 @@ export async function resolveAppUser(
       .eq("profile_id", authUser.id)
       .maybeSingle();
 
-    if (memberError) return { error: `Unable to verify your member record: ${memberError.message}` };
+    if (memberError) return { error: "We couldn't verify your member record. Contact your administrator." };
     if (!member || typeof member.membership_no !== "string") {
       return { error: "No member record is linked to this account. Contact your administrator." };
     }
@@ -76,7 +76,7 @@ export async function resolveAppUser(
   };
 }
 
-/** Authenticate with Supabase Auth and require an active application profile. */
+/** Authenticate the account and require an active application profile. */
 export async function login(email: string, password: string): Promise<{ user: User } | { error: string }> {
   const supabase = createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -84,14 +84,14 @@ export async function login(email: string, password: string): Promise<{ user: Us
     password,
   });
 
-  if (error) return { error: error.message };
-  if (!data.user) return { error: "Supabase sign-in completed without returning a user." };
+  if (error) return { error: "Email or password is incorrect. Check your details and try again." };
+  if (!data.user) return { error: "We couldn't sign you in. Please try again." };
 
   const result = await resolveAppUser(supabase, data.user);
   if ("error" in result) {
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) {
-      return { error: `${result.error} Sign-out also failed: ${signOutError.message}` };
+      return { error: "We couldn't complete sign-in or sign out. Contact your administrator." };
     }
     return result;
   }
@@ -101,5 +101,5 @@ export async function login(email: string, password: string): Promise<{ user: Us
 
 export async function logout(): Promise<{ error?: string }> {
   const { error } = await createClient().auth.signOut();
-  return error ? { error: error.message } : {};
+  return error ? { error: "Unable to sign out. Please try again." } : {};
 }

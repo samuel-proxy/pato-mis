@@ -7,7 +7,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
 
-/** Member statement (FR05): transactions, newest first, up to 20 rows. */
+/** Member statement with recent transactions. */
 export default function StatementsPage() {
   const { db, user, ready } = useAuth(ROLES);
 

@@ -77,13 +77,13 @@ drop policy if exists savings_select on public.savings_transactions;
 create policy savings_select on public.savings_transactions for select to authenticated
   using (
     member_id = public.current_member_id()
-    or public.auth_role() in ('credit_officer', 'system_admin')
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
   );
 drop policy if exists withdrawals_select on public.withdrawal_requests;
 create policy withdrawals_select on public.withdrawal_requests for select to authenticated
   using (
     member_id = public.current_member_id()
-    or public.auth_role() in ('credit_officer', 'system_admin')
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
   );
 drop policy if exists loans_select on public.loans;
 create policy loans_select on public.loans for select to authenticated
@@ -95,14 +95,31 @@ drop policy if exists schedules_select on public.repayment_schedules;
 create policy schedules_select on public.repayment_schedules for select to authenticated
   using (
     member_id = public.current_member_id()
-    or public.auth_role() in ('credit_officer', 'system_admin')
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
   );
 drop policy if exists repayments_select on public.loan_repayments;
 create policy repayments_select on public.loan_repayments for select to authenticated
   using (
     member_id = public.current_member_id()
-    or public.auth_role() in ('credit_officer', 'system_admin')
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
   );
+drop policy if exists disbursements_select on public.loan_disbursements;
+create policy disbursements_select on public.loan_disbursements for select to authenticated
+  using (
+    member_id = public.current_member_id()
+    or public.auth_role() in ('credit_officer', 'sacco_admin', 'system_admin')
+  );
+
+drop policy if exists sms_insert_staff on public.sms_notifications;
+create policy sms_insert_staff on public.sms_notifications for insert to authenticated
+  with check (public.auth_role() in ('credit_officer', 'system_admin'));
+
+drop policy if exists ussd_select on public.ussd_sessions;
+create policy ussd_select on public.ussd_sessions for select to authenticated
+  using (public.auth_role() in ('credit_officer', 'system_admin'));
+drop policy if exists ussd_insert_staff on public.ussd_sessions;
+create policy ussd_insert_staff on public.ussd_sessions for insert to authenticated
+  with check (public.auth_role() in ('credit_officer', 'system_admin'));
 
 drop policy if exists sacco_settings_select on public.sacco_settings;
 create policy sacco_settings_select on public.sacco_settings for select to authenticated
@@ -138,8 +155,15 @@ grant select, update on public.profiles to authenticated;
 grant select, insert on public.system_reports to authenticated;
 grant select, insert, update on public.backup_schedule to authenticated;
 grant select on public.backup_records, public.audit_logs to authenticated;
-grant select on public.savings_transactions, public.withdrawal_requests, public.loans,
-  public.repayment_schedules, public.loan_repayments to authenticated;
+grant select, insert on public.savings_transactions to authenticated;
+grant select, insert, update on public.withdrawal_requests, public.loans to authenticated;
+grant select, insert on public.loan_disbursements, public.repayment_schedules,
+  public.loan_repayments to authenticated;
+grant select on public.sms_notifications, public.ussd_sessions to authenticated;
+grant insert on public.sms_notifications, public.ussd_sessions to authenticated;
+grant select on public.member_balances, public.loan_installment_status,
+  public.member_arrears, public.loan_balances, public.account_statement
+  to authenticated;
 
 drop trigger if exists trg_audit_system_reports on public.system_reports;
 create trigger trg_audit_system_reports
@@ -331,6 +355,8 @@ $$;
 
 revoke all on function public.generate_system_report() from public;
 grant execute on function public.generate_system_report() to authenticated;
+revoke all on function public.process_withdrawal(uuid) from public;
+grant execute on function public.process_withdrawal(uuid) to authenticated;
 
 create or replace function public.available_withdrawal_cents(p_member uuid)
 returns bigint

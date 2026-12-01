@@ -5,7 +5,7 @@ interface CardProps {
 
 export default function Card({ children, className = "" }: CardProps) {
   return (
-    <div className={`bg-white border border-slate-300 rounded p-4 ${className}`.trim()}>
+    <div className={`bg-white border border-slate-300 rounded p-4 text-slate-900 ${className}`.trim()}>
       {children}
     </div>
   );

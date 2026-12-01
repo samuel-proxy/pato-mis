@@ -10,7 +10,7 @@ interface TransactionsTableProps {
   showMember?: boolean;
 }
 
-/** Transaction list / member statement (FR05). Shows up to 20 rows (NFR02). */
+/** Transaction list / member statement. */
 export default function TransactionsTable({ txns, showMember }: TransactionsTableProps) {
   if (txns.length === 0) return <p className="text-sm text-slate-500">No transactions found.</p>;
   return (
@@ -39,7 +39,7 @@ export default function TransactionsTable({ txns, showMember }: TransactionsTabl
           ))}
         </tbody>
       </Table>
-      <p className="mt-2 text-xs text-slate-500">Showing up to 20 rows (NFR02).</p>
+      <p className="mt-2 text-xs text-slate-500">Showing up to 20 transactions.</p>
     </>
   );
 }

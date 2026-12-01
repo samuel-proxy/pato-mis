@@ -11,7 +11,7 @@ const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Create a new loan product (FR19). */
+/** Create a new loan product. */
 export default function CreateLoanProductPage() {
   const { user, ready } = useAuth(ROLES);
   const router = useRouter();

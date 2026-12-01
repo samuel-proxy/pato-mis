@@ -19,7 +19,7 @@ async function requireSystemAdmin(): Promise<
     .eq("id", user.id)
     .maybeSingle();
   if (profileError) {
-    return { response: NextResponse.json({ error: profileError.message }, { status: 500 }) };
+    return { response: NextResponse.json({ error: "Unable to verify administrator access. Please try again." }, { status: 500 }) };
   }
   if (!actorProfile?.is_active || actorProfile.role !== "system_admin") {
     return { response: NextResponse.json({ error: "An active system administrator is required." }, { status: 403 }) };
@@ -31,10 +31,10 @@ async function requireSystemAdmin(): Promise<
 function getAdminClient() {
   try {
     return { client: createAdminClient() };
-  } catch (error) {
+  } catch {
     return {
       response: NextResponse.json(
-        { error: error instanceof Error ? error.message : "Server invitations are not configured." },
+        { error: "Invitations are temporarily unavailable. Contact your system administrator." },
         { status: 500 }
       ),
     };
@@ -55,7 +55,7 @@ export async function GET() {
       perPage: PAGE_SIZE,
     });
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Unable to load invitations. Please try again." }, { status: 500 });
     }
 
     pendingUserIds.push(
@@ -100,10 +100,10 @@ export async function POST(request: Request) {
       .maybeSingle(),
   ]);
   if (authUserResult.error) {
-    return NextResponse.json({ error: authUserResult.error.message }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load the invited account. Please try again." }, { status: 500 });
   }
   if (profileResult.error) {
-    return NextResponse.json({ error: profileResult.error.message }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load the account details. Please try again." }, { status: 500 });
   }
 
   const invitedUser = authUserResult.data.user;
@@ -125,9 +125,9 @@ export async function POST(request: Request) {
   let redirectTo: string;
   try {
     redirectTo = getAuthConfirmRedirectTo();
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Server invitations are not configured." },
+      { error: "Invitations are temporarily unavailable. Contact your system administrator." },
       { status: 500 }
     );
   }
@@ -137,11 +137,11 @@ export async function POST(request: Request) {
     redirectTo,
   });
   if (resendError) {
-    return NextResponse.json({ error: resendError.message }, { status: 400 });
+    return NextResponse.json({ error: "We couldn't resend the invitation. Please try again later." }, { status: 400 });
   }
   if (!resendData.user) {
     return NextResponse.json(
-      { error: "Supabase sent no user record for this invitation. Check Authentication > Users before retrying." },
+      { error: "The invitation could not be completed. Contact your system administrator before retrying." },
       { status: 502 }
     );
   }
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
   });
   if (auditError) {
     return NextResponse.json(
-      { error: `Invitation sent to ${email}, but the audit log could not be written: ${auditError.message}. Do not retry the invitation.` },
+      { error: `Invitation sent to ${email}, but the activity could not be recorded. Do not resend; contact your system administrator.` },
       { status: 500 }
     );
   }

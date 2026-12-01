@@ -7,7 +7,7 @@ import LoginForm from "@/components/forms/LoginForm";
 import { login } from "@/services/authService";
 import { roleHome } from "@/lib/auth";
 
-/** Sign in (FR01) using Supabase Auth and the active application profile. */
+/** Sign in using the account email and password. */
 export default function LoginPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

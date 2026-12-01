@@ -14,18 +14,21 @@ const ROLES: Role[] = ["member"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** My loans (FR04 repay, FR11 schedule). */
+/** View loans, repayment schedules and repayment options. */
 export default function MemberLoansPage() {
   const { db, user, ready, msg } = useAuth(ROLES);
   const { myLoans, repay } = useLoans();
   const [scheduleLoan, setScheduleLoan] = useState<Loan | null>(null);
   const [repayLoanId, setRepayLoanId] = useState("");
   const [repayAmt, setRepayAmt] = useState("");
+  const simulationEnabled =
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_DARAJA_SIMULATION_ENABLED === "true";
 
   if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
 
-  function doRepay() {
-    const ok = repay(repayLoanId, Number(repayAmt) || 0, "Web");
+  async function doRepay() {
+    const ok = await repay(repayLoanId, Number(repayAmt) || 0);
     if (ok) setRepayAmt("");
   }
 
@@ -50,6 +53,12 @@ export default function MemberLoansPage() {
 
       <Card>
         <h3 className="mb-3 font-bold text-slate-900">Repay a Loan</h3>
+        <p className="mb-3 text-sm text-amber-800">
+          Real M-Pesa repayments are not available. Payment simulation is{" "}
+          {simulationEnabled
+            ? "available for testing only. It must only be used with separate test data and does not charge real M-Pesa."
+            : "currently disabled. It may only be enabled in local development with separate test data, never live SACCO records."}
+        </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="block text-sm">
             <span className="text-slate-600">Loan</span>
@@ -63,7 +72,7 @@ export default function MemberLoansPage() {
                 .filter((l) => l.status === "Disbursed")
                 .map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.id} — outstanding {((l.amountCents - l.repaidCents) / 100).toLocaleString("en-KE")} KES
+                    {l.id} — outstanding {((l.outstandingCents ?? l.amountCents - l.repaidCents) / 100).toLocaleString("en-KE")} KES
                   </option>
                 ))}
             </select>
@@ -79,10 +88,11 @@ export default function MemberLoansPage() {
           </label>
           <button
             type="button"
-            onClick={doRepay}
-            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            onClick={() => void doRepay()}
+            disabled={!simulationEnabled}
+            className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           >
-            Record repayment
+            {simulationEnabled ? "Simulate payment" : "Simulation unavailable"}
           </button>
         </div>
       </Card>

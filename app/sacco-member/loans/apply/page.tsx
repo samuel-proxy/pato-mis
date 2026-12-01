@@ -9,7 +9,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
 
-/** Apply for a loan (FR03). Eligibility is checked before the application is stored. */
+/** Apply for a loan after checking eligibility. */
 export default function ApplyLoanPage() {
   const { db, ready, msg } = useAuth(ROLES);
   const { eligibility, apply } = useLoans();
@@ -35,8 +35,8 @@ export default function ApplyLoanPage() {
         <LoanApplicationForm
           products={db.products}
           getEligibility={eligibility}
-          onSubmit={(input) => {
-            const ok = apply(input);
+          onSubmit={async (input) => {
+            const ok = await apply(input);
             if (ok) router.push("/sacco-member/loans");
             return ok;
           }}

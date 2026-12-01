@@ -9,63 +9,60 @@ import {
   useState,
 } from "react";
 import type { DB } from "@/lib/store";
-import {
-  loadDB,
-  resetDB,
-  saveDB,
-} from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { resolveAppUser } from "@/services/authService";
+import { loadAppData } from "@/services/appDataService";
 import type { User } from "@/types/user";
 
 export interface PatoValue {
-  /** The database (null until loaded on the client). */
   db: DB | null;
-  /** True once the database and session have been loaded. */
   ready: boolean;
-  /** The signed-in user, or null. */
   user: User | null;
-  /** Last feedback message for the current screen. */
   msg: string;
   setMsg: (message: string) => void;
-  /** Apply a mutation to a copy of the database and save it to localStorage. */
-  update: (fn: (d: DB) => void, message?: string) => void;
-  /** Save an already-mutated copy of the database (used by service actions). */
-  commit: (copy: DB, message?: string) => void;
-  /**
-   * Run a service function on a copy of the database and commit it.
-   * Returns false (and shows the refusal message) when the service throws.
-   */
-  run: (fn: (d: DB) => string) => boolean;
-  /** Reload the database from localStorage. */
-  refresh: () => void;
-  /** Reset the database to the seeded demo data. */
-  reset: () => void;
+  refresh: () => Promise<void>;
   logout: () => Promise<boolean>;
 }
 
 const PatoContext = createContext<PatoValue | null>(null);
 
-/**
- * One provider per role area (mounted in each role layout). Auth state comes
- * from Supabase; the existing demo business data remains in localStorage.
- */
 export function PatoProvider({ children }: { children: React.ReactNode }) {
-  const [db, setDb] = useState<DB | null>(() =>
-    typeof window === "undefined" ? null : loadDB()
-  );
+  const [db, setDb] = useState<DB | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [msg, setMsg] = useState("");
-  const dbRef = useRef<DB | null>(db);
+  const [dbError, setDbError] = useState("");
+  const userRef = useRef<User | null>(null);
+  const loadRequest = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const currentUser = userRef.current;
+    if (!currentUser) return;
+    const request = ++loadRequest.current;
+    setDbError("");
+    try {
+      const currentDb = await loadAppData(createClient(), currentUser);
+      if (request === loadRequest.current) setDb(currentDb);
+    } catch {
+      if (request === loadRequest.current) {
+        setDb(null);
+        setDbError("We couldn't load your account data. Try again or contact your administrator.");
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
     let authRequest = 0;
-
     const supabase = createClient();
+
     const syncUser = async (authUser: Parameters<typeof resolveAppUser>[1] | null) => {
       const request = ++authRequest;
+      loadRequest.current += 1;
+      setReady(false);
+      setDb(null);
+      setDbError("");
+      userRef.current = null;
       if (!authUser) {
         if (active && request === authRequest) {
           setUser(null);
@@ -79,10 +76,22 @@ export function PatoProvider({ children }: { children: React.ReactNode }) {
       if ("error" in result) {
         setUser(null);
         setMsg(result.error);
-      } else {
-        setUser(result.user);
+        setReady(true);
+        return;
       }
-      setReady(true);
+
+      setUser(result.user);
+      userRef.current = result.user;
+      try {
+        const appData = await loadAppData(supabase, result.user);
+        if (!active || request !== authRequest) return;
+        setDb(appData);
+      } catch {
+        if (!active || request !== authRequest) return;
+        setDbError("We couldn't load your account data. Try again or contact your administrator.");
+      } finally {
+        if (active && request === authRequest) setReady(true);
+      }
     };
 
     const {
@@ -97,69 +106,37 @@ export function PatoProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const commit = useCallback((copy: DB, message?: string) => {
-    dbRef.current = copy;
-    saveDB(copy);
-    setDb(copy);
-    if (message) setMsg(message);
-  }, []);
-
-  const run = useCallback(
-    (fn: (d: DB) => string): boolean => {
-      const current = dbRef.current;
-      if (!current) return false;
-      try {
-        const copy: DB = JSON.parse(JSON.stringify(current));
-        const message = fn(copy);
-        commit(copy, message);
-        return true;
-      } catch (e) {
-        setMsg(e instanceof Error ? e.message : "Something went wrong.");
-        return false;
-      }
-    },
-    [commit]
-  );
-
-  const update = useCallback(
-    (fn: (d: DB) => void, message?: string) => {
-      const current = dbRef.current;
-      if (!current) return;
-      const copy: DB = JSON.parse(JSON.stringify(current));
-      fn(copy);
-      commit(copy, message);
-    },
-    [commit]
-  );
-
-  const refresh = useCallback(() => {
-    const freshDB = loadDB();
-    dbRef.current = freshDB;
-    setDb(freshDB);
-  }, []);
-
-  const reset = useCallback(() => {
-    const d = resetDB();
-    dbRef.current = d;
-    setDb(d);
-    setMsg("Demo data reset to seed data.");
-  }, []);
-
   const logout = useCallback(async () => {
     const { error } = await createClient().auth.signOut();
     if (error) {
-      setMsg(`Unable to sign out: ${error.message}`);
+      setMsg("Unable to sign out. Please try again.");
       return false;
     }
+    userRef.current = null;
     setUser(null);
+    setDb(null);
+    setDbError("");
     return true;
   }, []);
 
   return (
-    <PatoContext.Provider
-      value={{ db, ready, user, msg, setMsg, update, commit, run, refresh, reset, logout }}
-    >
-      {children}
+    <PatoContext.Provider value={{ db, ready, user, msg, setMsg, refresh, logout }}>
+      {ready && user && dbError ? (
+        <main className="mx-auto max-w-3xl p-6">
+          <div role="alert" className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+            <p>{dbError}</p>
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className="mt-3 rounded border border-red-400 px-3 py-1.5 font-medium hover:bg-red-100"
+            >
+              Retry
+            </button>
+          </div>
+        </main>
+      ) : (
+        children
+      )}
     </PatoContext.Provider>
   );
 }

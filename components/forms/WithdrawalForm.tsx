@@ -11,10 +11,10 @@ interface WithdrawalFormProps {
   limitCents: number;
   withdrawalPct: number;
   withdrawalCapCents: number;
-  onSubmit: (amountKes: number) => boolean;
+  onSubmit: (amountKes: number) => Promise<boolean>;
 }
 
-/** Withdrawal request form (FR06). Shows the member's limit before submit. */
+/** Withdrawal request form showing the member's limit before submission. */
 export default function WithdrawalForm({
   savingsCents,
   limitCents,
@@ -23,6 +23,7 @@ export default function WithdrawalForm({
   onSubmit,
 }: WithdrawalFormProps) {
   const [amountKes, setAmountKes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="space-y-3">
@@ -43,12 +44,17 @@ export default function WithdrawalForm({
         <button
           type="button"
           className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          disabled={submitting}
           onClick={() => {
-            const ok = onSubmit(Number(amountKes) || 0);
-            if (ok) setAmountKes("");
+            setSubmitting(true);
+            void onSubmit(Number(amountKes) || 0)
+              .then((ok) => {
+                if (ok) setAmountKes("");
+              })
+              .finally(() => setSubmitting(false));
           }}
         >
-          Submit request
+          {submitting ? "Submitting..." : "Submit request"}
         </button>
       </div>
     </div>

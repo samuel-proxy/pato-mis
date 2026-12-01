@@ -2,7 +2,7 @@ import type { DB } from "@/lib/store";
 import { audit, fmtKES, uid } from "@/lib/store";
 import { withdrawalLimit } from "@/services/savingsService";
 
-/** Request a withdrawal (FR06). Throws when the amount is invalid or over the limit. */
+/** Request a withdrawal. Throws when the amount is invalid or over the limit. */
 export function requestWithdrawal(
   db: DB,
   memberId: string,
@@ -29,7 +29,7 @@ export function requestWithdrawal(
   return `Withdrawal request for ${fmtKES(amountCents)} submitted. Status: Pending.`;
 }
 
-/** Approve or reject a withdrawal request (FR14). */
+/** Approve or reject a withdrawal request. */
 export function processWithdrawal(
   db: DB,
   withdrawalId: string,

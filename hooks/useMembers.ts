@@ -2,14 +2,12 @@
 
 import { useMemo } from "react";
 import { usePato } from "@/hooks/usePato";
-import type { DB } from "@/lib/store";
 import * as memberService from "@/services/memberService";
+import { registerMember } from "@/services/saccoAdminService";
 import type { Member, MemberRegistrationInput } from "@/types/member";
 
-/** Members, search and registration, bound to the store. */
 export function useMembers() {
-  const { db, user, commit, setMsg } = usePato();
-
+  const { db, user, refresh, setMsg } = usePato();
   const members = useMemo(() => db?.members ?? [], [db]);
 
   function search(query: string): Member[] {
@@ -18,7 +16,7 @@ export function useMembers() {
   }
 
   function getMember(memberId: string): Member | undefined {
-    return db?.members.find((m) => m.id === memberId);
+    return db?.members.find((member) => member.id === memberId);
   }
 
   function outstanding(memberId: string): number {
@@ -26,16 +24,14 @@ export function useMembers() {
     return memberService.outstandingForMember(db, memberId);
   }
 
-  /** Register a member (FR15–FR18). Returns the new membership number or null. */
-  function register(input: MemberRegistrationInput): string | null {
-    if (!db || !user) return null;
+  async function register(input: MemberRegistrationInput): Promise<string | null> {
+    if (!user || (user.role !== "sacco_admin" && user.role !== "sysadmin")) return null;
     try {
-      const copy: DB = JSON.parse(JSON.stringify(db));
-      const result = memberService.registerMember(copy, input, user.username);
-      commit(copy, result.message);
-      return result.memberId;
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Something went wrong.");
+      const membershipNo = await registerMember(input);
+      await refresh();
+      return membershipNo;
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to register member.");
       return null;
     }
   }

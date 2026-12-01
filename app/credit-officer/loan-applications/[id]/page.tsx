@@ -15,7 +15,7 @@ const ROLES: Role[] = ["officer"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** One loan application: detail, schedule, approve / reject / disburse (FR09, FR10, FR12). */
+/** One loan application with approval, rejection and disbursement actions. */
 export default function LoanApplicationDetailPage() {
   const { db, ready, msg } = useAuth(ROLES);
   const { decide, disburse } = useLoans();
@@ -48,7 +48,7 @@ export default function LoanApplicationDetailPage() {
           <p>Monthly repayment: <b>{fmtKES(loan.monthlyCents)}</b></p>
           <p>Term: <b>{loan.termMonths} months</b> at <b>{loan.ratePa}% p.a.</b></p>
           <p>Repaid: <b>{fmtKES(loan.repaidCents)}</b></p>
-          <p>Outstanding: <b>{fmtKES(loan.amountCents - loan.repaidCents)}</b></p>
+          <p>Outstanding: <b>{fmtKES(loan.outstandingCents ?? loan.amountCents - loan.repaidCents)}</b></p>
           <p>
             Status: <Badge variant={statusVariant(loan.status)}>{loan.status}</Badge>
           </p>

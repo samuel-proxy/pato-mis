@@ -8,7 +8,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sacco_admin", "sysadmin"];
 
-/** Register a member (FR15, FR16, FR17, FR18). */
+/** Register a member. */
 export default function RegisterMemberPage() {
   const { user, ready } = useAuth(ROLES);
 

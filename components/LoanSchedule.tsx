@@ -3,7 +3,7 @@
 import { fmtKES, repaymentSchedule } from "@/lib/store";
 import type { Loan } from "@/types/loan";
 
-/** Reducing-balance repayment schedule for a loan (FR11). */
+/** Reducing-balance repayment schedule for a loan. */
 export default function LoanSchedule({ loan }: { loan: Loan }) {
   const rows = repaymentSchedule(loan.amountCents, loan.ratePa, loan.termMonths);
   return (

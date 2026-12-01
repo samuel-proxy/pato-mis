@@ -12,7 +12,7 @@ const ROLES: Role[] = ["officer"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Member records (FR08). */
+/** Member records. */
 export default function OfficerMembersPage() {
   const { db, ready } = useAuth(ROLES);
   const { search, outstanding } = useMembers();

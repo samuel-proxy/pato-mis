@@ -12,7 +12,7 @@ const ROLES: Role[] = ["officer"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Record loan repayments at the office (FR13). */
+/** Record loan repayments received at the office. */
 export default function RepaymentsPage() {
   const { db, ready, msg } = useAuth(ROLES);
   const { officerRepay } = useLoans();
@@ -23,8 +23,8 @@ export default function RepaymentsPage() {
   const disbursed = db.loans.filter((l) => l.status === "Disbursed");
   const repayments = db.txns.filter((t) => t.type === "Loan Repayment");
 
-  function record() {
-    const ok = officerRepay(loanId, Number(amount) || 0);
+  async function record() {
+    const ok = await officerRepay(loanId, Number(amount) || 0);
     if (ok) setAmount("");
   }
 
@@ -48,7 +48,7 @@ export default function RepaymentsPage() {
               <option value="">Select loan</option>
               {disbursed.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.id} — {l.memberId} — outstanding {fmtKES(l.amountCents - l.repaidCents)}
+                  {l.id} — {l.memberId} — outstanding {fmtKES(l.outstandingCents ?? l.amountCents - l.repaidCents)}
                 </option>
               ))}
             </select>
@@ -64,7 +64,7 @@ export default function RepaymentsPage() {
           </label>
           <button
             type="button"
-            onClick={record}
+            onClick={() => void record()}
             className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
           >
             Record repayment

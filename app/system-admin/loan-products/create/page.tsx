@@ -14,7 +14,7 @@ const ROLES: Role[] = ["sysadmin"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Create a Supabase loan product (FR19). */
+/** Create a loan product. */
 export default function SysAdminCreateLoanProductPage() {
   const { user, ready } = useAuth(ROLES);
   const router = useRouter();

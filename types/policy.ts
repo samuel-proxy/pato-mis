@@ -5,6 +5,6 @@ export interface Settings {
   minContributionCents: number;
   withdrawalPct: number;
   withdrawalCapCents: number;
-  backupSchedule: string;
+  backupSchedule?: string;
   lastBackup?: string;
 }

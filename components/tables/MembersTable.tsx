@@ -11,7 +11,7 @@ interface MembersTableProps {
   onOpen?: (member: Member) => void;
 }
 
-/** Member records table (FR08). */
+/** Member records table. */
 export default function MembersTable({ members, outstanding, onOpen }: MembersTableProps) {
   if (members.length === 0) return <p className="text-sm text-slate-500">No members found.</p>;
   return (

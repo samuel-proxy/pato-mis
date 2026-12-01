@@ -11,7 +11,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["sysadmin"];
 
-/** Roles and permissions; account totals come from Supabase profiles. */
+/** Roles, permissions, and account totals. */
 export default function RolesPage() {
   const { user, ready } = useAuth(ROLES);
   const [counts, setCounts] = useState<Record<Role, number> | null>(null);

@@ -16,7 +16,7 @@ const ROLES: Role[] = ["sysadmin"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** Loan product settings (FR19), shared with the SACCO Admin product data. */
+/** Shared loan product settings. */
 export default function SysAdminLoanProductsPage() {
   const { user, ready } = useAuth(ROLES);
   const [products, setProducts] = useState<AdminLoanProduct[]>([]);
@@ -64,7 +64,7 @@ export default function SysAdminLoanProductsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Loan Products</h1>
           <p className="mt-1 text-sm text-slate-500">
-            These are the same Supabase loan products used by the SACCO Admin area.
+            These products are shared with the SACCO Admin area.
           </p>
         </div>
         <Link

@@ -15,12 +15,15 @@ const ROLES: Role[] = ["member"];
 const inp =
   "w-full border border-slate-400 rounded px-3 py-2 text-sm bg-white text-black outline-none focus:border-blue-900";
 
-/** One loan: detail, repayment schedule (FR11) and repayment (FR04). */
+/** Loan details, repayment schedule and repayment action. */
 export default function MemberLoanDetailPage() {
   const { db, user, ready, msg } = useAuth(ROLES);
   const { repay } = useLoans();
   const params = useParams();
   const [repayAmt, setRepayAmt] = useState("");
+  const simulationEnabled =
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_DARAJA_SIMULATION_ENABLED === "true";
 
   if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
   const loan = db.loans.find((l) => l.id === params.id && l.memberId === user.memberId);
@@ -29,8 +32,8 @@ export default function MemberLoanDetailPage() {
 
   const product = db.products.find((p) => p.id === loan.productId);
 
-  function doRepay() {
-    const ok = repay(loanId, Number(repayAmt) || 0, "Web");
+  async function doRepay() {
+    const ok = await repay(loanId, Number(repayAmt) || 0);
     if (ok) setRepayAmt("");
   }
 
@@ -53,7 +56,7 @@ export default function MemberLoanDetailPage() {
           <p>Monthly repayment: <b>{fmtKES(loan.monthlyCents)}</b></p>
           <p>Term: <b>{loan.termMonths} months</b> at <b>{loan.ratePa}% p.a.</b></p>
           <p>Repaid: <b>{fmtKES(loan.repaidCents)}</b></p>
-          <p>Outstanding: <b>{fmtKES(loan.amountCents - loan.repaidCents)}</b></p>
+          <p>Outstanding: <b>{fmtKES(loan.outstandingCents ?? loan.amountCents - loan.repaidCents)}</b></p>
           <p>
             Status: <Badge variant={statusVariant(loan.status)}>{loan.status}</Badge>
           </p>
@@ -67,7 +70,13 @@ export default function MemberLoanDetailPage() {
 
       {loan.status === "Disbursed" && (
         <Card>
-          <h3 className="mb-3 font-bold text-slate-900">Repay this Loan</h3>
+          <h3 className="mb-3 font-bold text-slate-900">Simulated M-Pesa Repayment</h3>
+          <p className="mb-3 text-sm text-amber-800">
+            Real M-Pesa repayments are not available. Payment simulation is{" "}
+            {simulationEnabled
+              ? "available for testing only. It must only be used with separate test data and does not charge real M-Pesa."
+              : "currently disabled. It may only be enabled in local development with separate test data, never live SACCO records."}
+          </p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block text-sm">
               <span className="text-slate-600">Amount (KES)</span>
@@ -80,10 +89,11 @@ export default function MemberLoanDetailPage() {
             </label>
             <button
               type="button"
-              onClick={doRepay}
-              className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              onClick={() => void doRepay()}
+              disabled={!simulationEnabled}
+              className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
             >
-              Record repayment
+              {simulationEnabled ? "Simulate payment" : "Simulation unavailable"}
             </button>
           </div>
         </Card>

@@ -15,10 +15,10 @@ interface LoanApplicationFormProps {
     amountKes: number;
     termMonths: number;
     purpose: string;
-  }) => boolean;
+  }) => Promise<boolean>;
 }
 
-/** Loan application form (FR03). Shows eligibility and the monthly repayment before submit. */
+/** Loan application form showing eligibility and the monthly repayment. */
 export default function LoanApplicationForm({
   products,
   getEligibility,
@@ -28,13 +28,15 @@ export default function LoanApplicationForm({
   const [amountKes, setAmountKes] = useState("");
   const [termMonths, setTermMonths] = useState("12");
   const [purpose, setPurpose] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const product = products.find((p) => p.id === productId) || products[0];
   const elig = product ? getEligibility(product.id) : { eligibleCents: 0, reason: "" };
   const amountCents = Math.round((Number(amountKes) || 0) * 100);
+  const selectedTerm = Number(termMonths);
   const monthly =
-    product && amountCents > 0
-      ? monthlyPayment(amountCents, product.ratePa, Number(termMonths) || 12)
+    product && amountCents > 0 && Number.isInteger(selectedTerm) && selectedTerm > 0
+      ? monthlyPayment(amountCents, product.ratePa, selectedTerm)
       : 0;
 
   return (
@@ -91,21 +93,26 @@ export default function LoanApplicationForm({
 
       <button
         type="button"
-        className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+        disabled={submitting || products.length === 0}
+        className="rounded bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         onClick={() => {
-          const ok = onSubmit({
+          setSubmitting(true);
+          void onSubmit({
             productId,
             amountKes: Number(amountKes) || 0,
-            termMonths: Number(termMonths) || 12,
+            termMonths: selectedTerm,
             purpose,
-          });
-          if (ok) {
-            setAmountKes("");
-            setPurpose("");
-          }
+          })
+            .then((ok) => {
+              if (ok) {
+                setAmountKes("");
+                setPurpose("");
+              }
+            })
+            .finally(() => setSubmitting(false));
         }}
       >
-        Submit application
+        {submitting ? "Submitting..." : "Submit application"}
       </button>
     </div>
   );

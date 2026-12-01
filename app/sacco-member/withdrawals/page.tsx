@@ -4,23 +4,45 @@ import { useAuth } from "@/hooks/useAuth";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import WithdrawalForm from "@/components/forms/WithdrawalForm";
-import { fmtKES, fmtDate, toCents } from "@/lib/store";
+import { fmtKES, fmtDate } from "@/lib/store";
 import * as savingsService from "@/services/savingsService";
-import * as withdrawalService from "@/services/withdrawalService";
+import { requestMemberWithdrawal } from "@/services/appDataService";
+import { createClient } from "@/lib/supabase/client";
 import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["member"];
 
-/** Withdrawals (FR06): request within the limit and track requests. */
+/** Request a withdrawal within the allowed limit and track its status. */
 export default function WithdrawalsPage() {
-  const { db, user, ready, msg, run } = useAuth(ROLES);
+  const { db, user, ready, msg, setMsg, refresh } = useAuth(ROLES);
 
   if (!ready || !db || !user) return <p className="text-sm text-slate-500">Loading...</p>;
   const me = db.members.find((m) => m.id === user.memberId);
   if (!me) return <p className="text-sm text-slate-500">No member record found for this account.</p>;
+  const member = me;
+  const currentUser = user;
+  const currentDb = db;
 
   const limit = savingsService.withdrawalLimit(db, me.id);
   const myWithdrawals = db.withdrawals.filter((w) => w.memberId === me.id);
+
+  async function submitWithdrawal(amountKes: number): Promise<boolean> {
+    try {
+      const message = await requestMemberWithdrawal(
+        createClient(),
+        currentDb,
+        member.id,
+        amountKes,
+        currentUser.username
+      );
+      await refresh();
+      setMsg(message);
+      return true;
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Unable to submit withdrawal request.");
+      return false;
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -40,11 +62,7 @@ export default function WithdrawalsPage() {
           limitCents={limit}
           withdrawalPct={db.settings.withdrawalPct}
           withdrawalCapCents={db.settings.withdrawalCapCents}
-          onSubmit={(amountKes) =>
-            run((d) =>
-              withdrawalService.requestWithdrawal(d, me.id, toCents(amountKes || 0), user.username)
-            )
-          }
+          onSubmit={submitWithdrawal}
         />
       </Card>
 

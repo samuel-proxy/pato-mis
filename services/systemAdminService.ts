@@ -70,12 +70,12 @@ const APP_ROLE: Record<DatabaseRole, Role> = {
 };
 
 function throwOnError(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+  if (error) throw new Error("Unable to complete this request. Please try again.");
 }
 
 function parseMetrics(value: unknown): SystemReportMetrics {
   if (!value || typeof value !== "object") {
-    throw new Error("The system report returned an invalid result.");
+    throw new Error("The system report could not be loaded. Please try again.");
   }
   const row = value as Record<string, unknown>;
   const metrics = {
@@ -88,18 +88,18 @@ function parseMetrics(value: unknown): SystemReportMetrics {
     membersInArrears: Number(row.members_in_arrears),
   };
   if (Object.values(metrics).some((item) => !Number.isFinite(item))) {
-    throw new Error("The system report is missing one or more numeric totals.");
+    throw new Error("The system report could not be loaded. Please try again.");
   }
   return metrics;
 }
 
 function parseReport(value: unknown): SystemReport {
   if (!value || typeof value !== "object") {
-    throw new Error("The system report returned an invalid record.");
+    throw new Error("The system report could not be loaded. Please try again.");
   }
   const row = value as Record<string, unknown>;
   if (typeof row.id !== "string" || typeof row.generated_at !== "string") {
-    throw new Error("The system report is missing its ID or timestamp.");
+    throw new Error("The system report could not be loaded. Please try again.");
   }
   return {
     id: row.id,

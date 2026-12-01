@@ -46,7 +46,9 @@ export default function LoansTable({ loans, products, showMember, actions }: Loa
               <TableCell className="text-slate-700">{p?.name ?? l.productId}</TableCell>
               <TableCell className="text-slate-700">{fmtKES(l.amountCents)}</TableCell>
               <TableCell className="text-slate-700">{fmtKES(l.monthlyCents)}</TableCell>
-              <TableCell className="text-slate-700">{fmtKES(l.amountCents - l.repaidCents)}</TableCell>
+              <TableCell className="text-slate-700">
+                {fmtKES(l.outstandingCents ?? l.amountCents - l.repaidCents)}
+              </TableCell>
               <TableCell>
                 <Badge variant={statusVariant(l.status)}>{l.status}</Badge>
               </TableCell>

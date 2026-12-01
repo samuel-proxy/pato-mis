@@ -1,5 +1,6 @@
 export interface Member {
   id: string;
+  databaseId?: string;
   name: string;
   nationalId: string;
   phone: string;

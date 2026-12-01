@@ -8,7 +8,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["officer"];
 
-/** Disbursements (FR12): approved loans waiting to be paid out, and disbursed loans. */
+/** Approved loans awaiting disbursement and previously disbursed loans. */
 export default function DisbursementsPage() {
   const { db, ready, msg } = useAuth(ROLES);
   const { disburse } = useLoans();
@@ -22,8 +22,7 @@ export default function DisbursementsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Disbursements</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Disburse approved loans. Disbursement records a transaction and sends an SMS
-          confirmation to the member.
+          Disburse approved loans and record each disbursement.
         </p>
       </div>
 

@@ -8,7 +8,7 @@ import type { Role } from "@/types/user";
 
 const ROLES: Role[] = ["officer"];
 
-/** USSD simulator and SMS (FR27, FR28, FR30, FR31). Africa's Talking is simulated. */
+/** USSD menu preview and SMS reminders. */
 export default function OfficerUssdSmsPage() {
   const { ready } = useAuth(ROLES);
   if (!ready) return <p className="text-sm text-slate-500">Loading...</p>;
@@ -18,7 +18,8 @@ export default function OfficerUssdSmsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">USSD &amp; SMS</h1>
         <p className="mt-1 text-sm text-slate-500">
-          USSD menu and SMS reminders through Africa&apos;s Talking (simulated in this prototype).
+          Preview USSD menus and queue member SMS reminders. USSD previews do not send live requests,
+          and SMS reminders are not delivered until a messaging service is configured.
         </p>
       </div>
 
